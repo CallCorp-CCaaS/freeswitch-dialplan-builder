@@ -188,8 +188,8 @@ button.play.on { color: var(--accent); border-color: var(--accent); }
     </label>
     <label>Description <textarea id="fName" rows="3" autocomplete="off" placeholder="Optional notes about this plan, e.g. what it is for and who maintains it."></textarea></label>
     <label>Phone numbers
-      <textarea id="fNumbers" rows="3" class="mono" placeholder="One per line, in full (E.164), e.g. +61299998888"></textarea>
-      <span class="muted small">Matched exactly as entered (a leading + is kept).</span>
+      <textarea id="fNumbers" rows="3" class="mono" placeholder="One per line, e.g. +61299998888 or support"></textarea>
+      <span class="muted small">Letters and digits, optionally starting with +. Matched exactly as entered (case matters); spaces, dashes and brackets are dropped.</span>
     </label>
     <div class="palette">
       <span class="muted small">Add a step</span>
@@ -246,7 +246,7 @@ const IvrCore = (() => {
   const RX = {
     planId: /^[a-z0-9][a-z0-9-]{0,62}$/,
     nodeId: /^[A-Za-z0-9]{1,32}$/,
-    phone: /^\+?[0-9]{3,20}$/,
+    phone: /^\+?[A-Za-z0-9]{1,40}$/,
     sound: /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.wav$/,
     sip: /^sips?:[^\s"<>]+@[^\s"<>]+$/,
     deflectName: /^[A-Za-z0-9][A-Za-z0-9_.+*#-]{0,63}$/, // a bare user part, written as sip:<name>@<this server's SIP address>
@@ -266,8 +266,8 @@ const IvrCore = (() => {
   const outputHandles = (n) =>
     n.type === 'start' || n.type === 'play' ? [NEXT] : n.type === 'menu' ? [...n.digits, INVALID] : [];
 
-  // Keeps a leading + (full international numbers); drops spaces, dashes, brackets.
-  const normalizeNumber = (raw) => raw.trim().replace(/[^0-9+]/g, '').replace(/(?!^)\+/g, '');
+  // Keeps letters, digits and a leading + (full international numbers); drops spaces, dashes, brackets.
+  const normalizeNumber = (raw) => raw.trim().replace(/[^A-Za-z0-9+]/g, '').replace(/(?!^)\+/g, '');
   // One number per line (or comma/semicolon separated); spaces inside a number are just formatting.
   const parseNumbers = (text) => text.split(/[\n\r,;]+/).map(normalizeNumber).filter(Boolean);
 
@@ -741,7 +741,7 @@ const IvrCore = (() => {
     if (!RX.planId.test(flow.id)) error('File name must be lowercase letters, digits and dashes (max 63 characters), without .xml.');
 
     if (flow.numbers.length === 0) warn('No phone numbers: this plan will not receive calls.');
-    for (const number of flow.numbers) if (!RX.phone.test(number)) error(`'${number}' is not a valid phone number.`);
+    for (const number of flow.numbers) if (!RX.phone.test(number)) error(`'${number}' is not a valid number: use letters and digits, optionally starting with + (at most 40).`);
     if (new Set(flow.numbers).size !== flow.numbers.length) error('A phone number is listed more than once.');
 
     const ids = new Set();
