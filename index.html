@@ -249,8 +249,16 @@ const IvrCore = (() => {
     phone: /^\+?[0-9]{3,20}$/,
     sound: /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.wav$/,
     sip: /^sips?:[^\s"<>]+@[^\s"<>]+$/,
-    deflectName: /^[A-Za-z0-9][A-Za-z0-9_.+*#-]{0,63}$/, // a bare user part: FreeSWITCH refers to sip:<name>@<its own SIP address>
+    deflectName: /^[A-Za-z0-9][A-Za-z0-9_.+*#-]{0,63}$/, // a bare user part, written as sip:<name>@<this server's SIP address>
     cause: /^[A-Z_]{1,64}$/,
+  };
+  // mod_sofia puts a deflect target into Refer-To as is (a bare 'support' gives Refer-To: <support>), so a plain
+  // name is written as a full URI on the address the call came in on, and read back as the plain name.
+  const LOCAL_HOST = '${sip_local_network_addr}';
+  const deflectData = (t) => (RX.deflectName.test(t) ? `sip:${t}@${LOCAL_HOST}` : t);
+  const deflectTarget = (d) => {
+    const m = /^sip:([^@]+)@(.+)$/.exec(d);
+    return m && m[2] === LOCAL_HOST && RX.deflectName.test(m[1]) ? m[1] : d;
   };
 
   class ParseError extends Error {}
@@ -432,7 +440,7 @@ const IvrCore = (() => {
           c.children.push(act('hangup', node.cause || 'NORMAL_CLEARING'));
           break;
         case 'deflect':
-          c.children.push(act('deflect', node.target || ''));
+          c.children.push(act('deflect', deflectData(node.target || '')));
           break;
       }
       root.children.push(xmlEl('extension', [['name', name]], [xmlComment(` ${TITLES[node.type]} `), guard(), c]));
@@ -617,7 +625,7 @@ const IvrCore = (() => {
       case 'deflect':
         expectApps(actions, name, 'deflect');
         node.type = 'deflect';
-        node.target = data;
+        node.target = deflectTarget(data);
         return node;
       default:
         throw new ParseError(`Extension '${name}' uses unsupported application '${app}'.`);
