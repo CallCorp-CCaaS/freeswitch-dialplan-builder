@@ -103,6 +103,8 @@ dialog .err { color: #b91c1c; font-size: 13px; min-height: 1em; }
 dialog { border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px; min-width: 280px; }
 dialog button { display: block; width: 100%; margin: 6px 0; }
 .soundstate { font-size: 11.5px; margin-left: 2px; }
+.soundfield .combo { flex: none; }
+.soundactions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 400; }
 .soundstate.ok { color: #15803d; }
 .soundstate.no { color: #b45309; }
 .inspector { display: flex; flex-direction: column; gap: 14px; }
@@ -184,10 +186,10 @@ button.play.on { color: var(--accent); border-color: var(--accent); }
       <span class="filename"><input id="fId" class="mono" autocomplete="off" spellcheck="false"><span class="mono muted">.xml</span></span>
       <span class="muted small">Lowercase letters, digits and dashes. Also the plan id in the extension names (<span id="fFile" class="mono"></span>).</span>
     </label>
-    <label>Description <input id="fName" autocomplete="off" placeholder="Optional, e.g. ACT/NSW border menu"></label>
+    <label>Description <textarea id="fName" rows="3" autocomplete="off" placeholder="Optional notes about this plan, e.g. what it is for and who maintains it."></textarea></label>
     <label>Phone numbers
       <textarea id="fNumbers" rows="3" class="mono" placeholder="One per line, in full (E.164), e.g. +61299998888"></textarea>
-      <span class="muted small">Matched exactly as entered (a leading + is kept), in the public context.</span>
+      <span class="muted small">Matched exactly as entered (a leading + is kept).</span>
     </label>
     <div class="palette">
       <span class="muted small">Add a step</span>
@@ -248,7 +250,6 @@ const IvrCore = (() => {
     sound: /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.wav$/,
     sip: /^sips?:[^\s"<>]+@[^\s"<>]+$/,
     deflectName: /^[A-Za-z0-9][A-Za-z0-9_.+*#-]{0,63}$/, // a bare user part: FreeSWITCH refers to sip:<name>@<its own SIP address>
-    varRef: /^\$\$?\{[A-Za-z0-9_]+\}$/,
     cause: /^[A-Z_]{1,64}$/,
   };
 
@@ -768,8 +769,8 @@ const IvrCore = (() => {
           if (node.cause && !RX.cause.test(node.cause)) error('Hangup cause must be a FreeSWITCH cause name such as NORMAL_CLEARING.', node.id);
           break;
         case 'deflect':
-          if (!node.target || !(RX.deflectName.test(node.target) || RX.sip.test(node.target) || RX.varRef.test(node.target)))
-            error('Deflect target must be a name such as Police (letters, digits, . _ - + * #), a SIP URI like sip:user@host, or a variable like ${sales_uri}.', node.id);
+          if (!node.target || !(RX.deflectName.test(node.target) || RX.sip.test(node.target)))
+            error('Deflect target must be a name such as support (letters, digits, . _ - + * #) or a SIP URI like sip:user@host.', node.id);
           break;
       }
     }
@@ -1270,7 +1271,7 @@ const IvrCore = (() => {
       const dlg = h('dialog');
       const done = (v) => { dlg.close(); dlg.remove(); resolve(v); };
       const same = doc.flow.id;
-      const name = h('input', { value: doc.flow.name, placeholder: 'Optional' });
+      const name = h('textarea', { rows: 3, value: doc.flow.name, placeholder: 'Optional' });
       const id = h('input', { className: 'mono', value: same, spellcheck: 'false' });
       const where = h('p', { className: 'muted small' }), err = h('div', { className: 'err' });
       const check = () => {
@@ -1284,7 +1285,7 @@ const IvrCore = (() => {
       };
       id.addEventListener('input', check);
       const ok = () => { if (check()) done({ name: name.value, id: id.value.trim().replace(/\.xml$/i, '') }); };
-      for (const i of [name, id]) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+      for (const i of [id]) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
       dlg.append(h('h3', {}, `Save '${docLabel(doc)}' as`),
         h('label', {}, 'File name', h('span', { className: 'filename' }, id, h('span', { className: 'mono muted' }, '.xml'))), h('label', {}, 'Description', name), where, err,
         h('button', { type: 'button', className: 'primary', onclick: ok }, 'Save'),
@@ -1909,9 +1910,10 @@ const IvrCore = (() => {
     input.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); toggleSoundMenu(combo, input, optional); } });
     const wrap = h('div', { className: 'field soundfield' },
       h('label', {}, label,
-        h('div', { className: 'row' }, combo, playBtn,
-          h('button', { type: 'button', className: 'icon', title: "Choose a .wav from sounds/. A file from anywhere else is copied into sounds/ (nothing is uploaded).", onclick: browse }, 'Browse…')),
-        state),
+        combo,
+        h('div', { className: 'soundactions' }, playBtn,
+          h('button', { type: 'button', className: 'icon', title: "Choose a .wav from sounds/. A file from anywhere else is copied into sounds/ (nothing is uploaded).", onclick: browse }, 'Browse…'),
+          state)),
       pick);
     wrap.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); wrap.classList.add('over'); } });
     wrap.addEventListener('dragleave', () => wrap.classList.remove('over'));
@@ -1999,10 +2001,8 @@ const IvrCore = (() => {
         causes.map((c) => h('option', { value: c, selected: c === (n.cause || 'NORMAL_CLEARING') }, c)))));
     }
     if (n.type === 'deflect') {
-      const used = [...new Set(S.flow.nodes.filter((x) => x.type === 'deflect' && x.target).map((x) => x.target))].sort();
-      parts.push(h('label', {}, 'Target', h('input', { className: 'mono', value: n.target || '', placeholder: 'e.g. Police', list: 'deflectTargets', autocomplete: 'off', oninput: (e) => patchNode(n, { target: e.target.value.trim() }) }),
-        h('datalist', { id: 'deflectTargets' }, used.map((t) => h('option', { value: t }))),
-        h('span', { className: 'muted small' }, "Sends a SIP REFER so the carrier transfers the caller. A plain name such as Police is sent as sip:Police@<this server's SIP address>; a full sip: URI is sent as is. A ${variable} is also accepted.")));
+      parts.push(h('label', {}, 'Target', h('input', { className: 'mono', value: n.target || '', placeholder: 'e.g. support or sip:user@host', autocomplete: 'off', spellcheck: 'false', oninput: (e) => patchNode(n, { target: e.target.value.trim() }) }),
+        h('span', { className: 'muted small' }, "Sends a SIP REFER so the carrier transfers the caller. A plain name such as support is sent as sip:support@<this server's SIP address>; a full sip: URI is sent as is.")));
     }
     if (n.type !== 'start') parts.push(h('button', { type: 'button', onclick: copySelection }, 'Copy step'), h('button', { type: 'button', className: 'danger', onclick: () => deleteNodes([n.id]) }, 'Delete node'));
     box.append(h('div', { className: 'inspector' }, parts));
