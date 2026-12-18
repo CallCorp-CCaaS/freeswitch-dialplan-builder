@@ -44,7 +44,19 @@ label, .field { display: flex; flex-direction: column; gap: 4px; font-weight: 50
 .topbar button { background: #1f2937; border-color: #374151; color: #e5e7eb; padding: 5px 12px; }
 .topbar button:hover:not(:disabled) { border-color: #6b7280; }
 .topbar button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.topbar .file { margin-left: 12px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#btnFolder { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* open plans */
+.doctabs { display: flex; gap: 2px; padding: 6px 8px 0; background: #1f2937; overflow-x: auto; flex-shrink: 0; }
+.doctab { display: flex; align-items: center; gap: 4px; padding: 5px 4px 6px 12px; border-radius: 6px 6px 0 0; background: #374151; color: #d1d5db; cursor: pointer; white-space: nowrap; font-size: 13px; user-select: none; }
+.doctab:hover { background: #4b5563; }
+.doctab.on { background: var(--bg); color: var(--text); font-weight: 600; }
+.doctab.ro .name { font-style: italic; }
+.doctab .x { border: 0; background: transparent; color: inherit; padding: 0 6px; border-radius: 4px; line-height: 1.4; font-weight: 400; }
+.doctab .x:hover { background: rgba(0,0,0,.15); }
+.planlist { display: flex; flex-direction: column; gap: 6px; margin: 14px auto 0; max-width: 420px; text-align: left; }
+.planlist button { text-align: left; }
+.planlist .open-mark { float: right; font-size: 12px; color: var(--muted); }
 
 /* welcome / read-only pages */
 .page { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
@@ -72,6 +84,9 @@ details .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 1
 .tabs button.on { background: var(--panel); font-weight: 600; }
 .canvas { flex: 1; min-height: 0; position: relative; overflow: hidden; background-color: #fbfbfc; background-image: radial-gradient(#cfd5dd 1px, transparent 1px); background-size: 20px 20px; cursor: grab; user-select: none; }
 .canvas.panning { cursor: grabbing; }
+.marquee { position: absolute; border: 1px dashed var(--accent); background: rgba(37, 99, 235, .08); pointer-events: none; z-index: 4; }
+dialog label { margin: 10px 0; }
+dialog .err { color: #b91c1c; font-size: 13px; min-height: 1em; }
 .world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
 .world svg.edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 .edge-path { fill: none; stroke: #94a3b8; stroke-width: 2; }
@@ -95,6 +110,19 @@ dialog button { display: block; width: 100%; margin: 6px 0; }
 .keypad button { padding: 8px 0; font-weight: 600; }
 .keypad button.on { background: var(--menu); border-color: var(--menu); color: #fff; }
 .soundfield.over input { border-color: var(--accent); background: #eef4ff; }
+.filename { display: flex; align-items: center; gap: 4px; }
+.filename input { flex: 1; min-width: 0; }
+button.play { width: 34px; padding: 4px 0; flex: 0 0 auto; }
+button.play.on { color: var(--accent); border-color: var(--accent); }
+.combo { position: relative; flex: 1; min-width: 0; display: flex; }
+.combo input { flex: 1; min-width: 0; padding-right: 30px; }
+.combo .drop-btn { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 28px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.soundmenu { position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 20; max-height: 260px; overflow: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.12); padding: 4px 0; font-weight: 400; }
+.soundmenu div { padding: 5px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.soundmenu div:hover, .soundmenu div.cur { background: #eef4ff; }
+.soundmenu div.cur { font-weight: 600; }
+.soundmenu .empty { color: var(--muted); cursor: default; }
+.soundmenu .empty:hover { background: none; }
 
 /* nodes */
 .ivr-node { position: absolute; min-width: 180px; max-width: 260px; background: var(--panel); border: 1px solid var(--border); border-top: 4px solid var(--c); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-size: 12.5px; cursor: default; z-index: 1; }
@@ -126,21 +154,19 @@ dialog button { display: block; width: 100%; margin: 6px 0; }
 
 <header class="topbar">
   <span class="brand">IVR Dialplan Editor</span>
+  <button id="btnFolder" type="button" title="The base folder holds the plans (<id>.xml) and a sounds/ folder of .wav files. New, Open and Save work inside it.">Base folder…</button>
   <button id="btnNew" type="button">New</button>
-  <button id="btnOpenFolder" type="button" title="Open a bundle folder: dialplans/<id>.xml plus sounds/*.wav">Open…</button>
+  <button id="btnOpen" type="button" title="Open plans from the base folder">Open…</button>
   <button id="btnSave" type="button" class="primary" disabled>Save</button>
-  <button id="btnSaveAs" type="button" disabled>Save as…</button>
-  <span id="fileinfo" class="file"></span>
+  <button id="btnSaveAs" type="button" disabled title="Save this plan under a new id (file name), keeping the original file">Save as…</button>
+  <button id="btnSaveAll" type="button" disabled>Save all</button>
 </header>
+<nav id="doctabs" class="doctabs" hidden></nav>
 
 <main id="welcome" class="page welcome">
   <div class="drop">
-    <h3>Open a FreeSWITCH IVR plan</h3>
-    <p class="muted">Choose a bundle folder (<span class="mono">dialplans/</span> and <span class="mono">sounds/</span>). Nothing leaves your computer.</p>
-    <div class="buttons">
-      <button type="button" class="primary" data-act="folder">Open folder…</button>
-      <button type="button" data-act="new">Start a new plan</button>
-    </div>
+    <h3>FreeSWITCH IVR plans</h3>
+    <div id="welcomeBody"></div>
   </div>
   <div id="welcomeStatus"></div>
 </main>
@@ -148,34 +174,29 @@ dialog button { display: block; width: 100%; margin: 6px 0; }
 <main id="readonly" class="page" hidden>
   <h3 id="roTitle"></h3>
   <div class="alert warn" id="roReason"></div>
-  <p class="muted small">It was probably edited by hand. It is shown read-only so this editor never overwrites changes it doesn't understand. Use New or Open to continue.</p>
+  <p class="muted small">It was probably edited by hand. It is shown read-only so this editor never overwrites changes it doesn't understand. Close this tab when you're done.</p>
   <pre class="xml" id="roXml"></pre>
 </main>
 
 <div id="editor" class="editor" hidden>
   <aside class="sidebar" id="left">
-    <label>Plan name <input id="fName" autocomplete="off"></label>
-    <label>Plan id <input id="fId" class="mono" autocomplete="off">
-      <span class="muted small">Used in extension names. File: <span id="fFile" class="mono"></span></span>
+    <label>File name
+      <span class="filename"><input id="fId" class="mono" autocomplete="off" spellcheck="false"><span class="mono muted">.xml</span></span>
+      <span class="muted small">Lowercase letters, digits and dashes. Also the plan id in the extension names (<span id="fFile" class="mono"></span>).</span>
     </label>
+    <label>Description <input id="fName" autocomplete="off" placeholder="Optional, e.g. ACT/NSW border menu"></label>
     <label>Phone numbers
-      <textarea id="fNumbers" rows="3" class="mono" placeholder="One per line, e.g. 5551234567"></textarea>
+      <textarea id="fNumbers" rows="3" class="mono" placeholder="One per line, in full (E.164), e.g. +61299998888"></textarea>
+      <span class="muted small">Matched exactly as entered (a leading + is kept), in the public context.</span>
     </label>
-    <details id="settings">
-      <summary>FreeSWITCH settings</summary>
-      <div class="stack">
-        <label>Context <input id="sContext" class="mono" autocomplete="off"></label>
-        <label>Sounds path <input id="sSounds" class="mono" autocomplete="off"></label>
-        <label>Number prefix pattern <input id="sPrefix" class="mono" autocomplete="off"></label>
-        <span class="muted small">Inferred from the loaded file so saving doesn't change them. Defaults suit the stock IVR Builder layout.</span>
-      </div>
-    </details>
     <div class="palette">
       <span class="muted small">Add a step</span>
       <button type="button" class="palette-item t-play" data-add="play">+ Play</button>
       <button type="button" class="palette-item t-menu" data-add="menu">+ Menu</button>
       <button type="button" class="palette-item t-deflect" data-add="deflect">+ Deflect</button>
       <button type="button" class="palette-item t-hangup" data-add="hangup">+ Hang up</button>
+      <button type="button" id="btnPaste" disabled title="Paste the copied steps (Ctrl+V)">Paste steps</button>
+      <span class="muted small">Shift+drag or Ctrl+click to select several steps; Ctrl+C / Ctrl+V copies them, with their connections, into this or another plan.</span>
     </div>
     <div id="status"></div>
     <div id="planIssues" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -213,17 +234,22 @@ const IvrCore = (() => {
   const START_ID = 'start', NEXT = 'next', INVALID = 'invalid';
   const ALL_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
   const META_PREFIX = 'ivr-builder:meta';
-  const META_VERSION = 1;
+  const META_VERSION = 2; // newest version this editor reads; v2 = menus with separate timeout/invalid limits
   const PLAN_VAR = 'ivrb_plan', DIGIT_VAR = 'ivrb_digit', PATH_VAR = 'ivrb_path', ENTRY_TOKEN = 'entry';
-  const DEFAULT_SETTINGS = { context: 'public', soundsPath: '$${sounds_dir}/custom', numberPrefix: '\\+?1?' };
+  // Counter-mode menus count failures as strings of 'x' so plain regex conditions can compare them (no mod_expr needed).
+  const TO_VAR = 'ivrb_to', BAD_VAR = 'ivrb_bad', ASK = 'ask', RETRY = 'retry', CHECK = 'check', SUB_EXTS = [ASK, RETRY, CHECK];
+  // Fixed for every plan: inbound calls land in the 'public' context, and the server's config sync links all prompts
+  // (each plan folder's sounds/) at $${sounds_dir}/custom. Numbers are matched exactly as entered.
+  const SETTINGS = { context: 'public', soundsPath: '$${sounds_dir}/custom' };
   const RX = {
     planId: /^[a-z0-9][a-z0-9-]{0,62}$/,
     nodeId: /^[A-Za-z0-9]{1,32}$/,
     phone: /^\+?[0-9]{3,20}$/,
     sound: /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.wav$/,
     sip: /^sips?:[^\s"<>]+@[^\s"<>]+$/,
+    deflectName: /^[A-Za-z0-9][A-Za-z0-9_.+*#-]{0,63}$/, // a bare user part: FreeSWITCH refers to sip:<name>@<its own SIP address>
+    varRef: /^\$\$?\{[A-Za-z0-9_]+\}$/,
     cause: /^[A-Z_]{1,64}$/,
-    context: /^[A-Za-z0-9_.-]+$/,
   };
 
   class ParseError extends Error {}
@@ -231,11 +257,13 @@ const IvrCore = (() => {
   const outputHandles = (n) =>
     n.type === 'start' || n.type === 'play' ? [NEXT] : n.type === 'menu' ? [...n.digits, INVALID] : [];
 
-  const normalizeNumber = (raw) => raw.replace(/[^0-9]/g, '');
-  const parseNumbers = (text) => text.split(/[\s,;]+/).map(normalizeNumber).filter(Boolean);
+  // Keeps a leading + (full international numbers); drops spaces, dashes, brackets.
+  const normalizeNumber = (raw) => raw.trim().replace(/[^0-9+]/g, '').replace(/(?!^)\+/g, '');
+  // One number per line (or comma/semicolon separated); spaces inside a number are just formatting.
+  const parseNumbers = (text) => text.split(/[\n\r,;]+/).map(normalizeNumber).filter(Boolean);
 
   function newNode(id, type, x, y) {
-    const n = { id, type, x, y, label: null, sound: null, prompt: null, digits: [], timeoutMs: 5000, maxTries: 1, invalidSound: null, cause: null, target: null };
+    const n = { id, type, x, y, label: null, sound: null, prompt: null, digits: [], timeoutMs: 5000, maxTries: 1, maxTimeouts: null, maxInvalid: null, invalidSound: null, cause: null, target: null };
     if (type === 'menu') n.digits = ['1', '2'];
     if (type === 'hangup') n.cause = 'NORMAL_CLEARING';
     return n;
@@ -248,6 +276,9 @@ const IvrCore = (() => {
       edges: [{ from: START_ID, fromHandle: NEXT, to: 'n1' }],
     };
   }
+
+  // A menu with a separate timeout or invalid-key limit is written as counter-mode extensions (see menuSubExtensions).
+  const counterMode = (n) => n.type === 'menu' && (n.maxTimeouts != null || n.maxInvalid != null);
 
   const nodeOf = (flow, id) => flow.nodes.find((n) => n.id === id);
   const edgeFrom = (flow, id, handle) => flow.edges.find((e) => e.from === id && e.fromHandle === handle);
@@ -300,7 +331,9 @@ const IvrCore = (() => {
       if (n.label && n.label.trim()) s += `,"label":${jsonString(n.label)}`;
       return `${jsonString(n.id)}:${s}}`;
     });
-    const json = `{"v":${META_VERSION},"id":${jsonString(flow.id)},"name":${jsonString(flow.name)},"nodes":{${nodes.join(',')}}}`;
+    // Write v1 unless a v2 feature is used, so older editors can still open plans that don't need one.
+    const v = flow.nodes.some(counterMode) ? 2 : 1;
+    const json = `{"v":${v},"id":${jsonString(flow.id)},"name":${jsonString(flow.name)},"nodes":{${nodes.join(',')}}}`;
     // "--" is not allowed inside an XML comment; it can only occur inside JSON strings.
     return json.split('--').join('-\\u002D');
   }
@@ -308,9 +341,9 @@ const IvrCore = (() => {
   const appendPath = (token) => `${PATH_VAR}=\${${PATH_VAR}}>${token}`;
   const extName = (planId, suffix) => `ivrb_${planId}_${suffix}`;
 
-  function writeXml(flow, settings) {
-    const st = { ...DEFAULT_SETTINGS, ...settings };
+  function writerKit(flow, st) {
     const act = (app, data) => xmlEl('action', data === undefined ? [['application', app]] : [['application', app], ['data', data]]);
+    const anti = (app, data) => xmlEl('anti-action', [['application', app], ['data', data]]);
     const cond = (field, expr, children = []) => xmlEl('condition', [['field', field], ['expression', expr]], children);
     const guard = () => cond('${' + PLAN_VAR + '}', `^${flow.id}$`);
     const transfer = (target) => act('transfer', `${extName(flow.id, target)} XML ${st.context}`);
@@ -319,6 +352,43 @@ const IvrCore = (() => {
       const e = edgeFrom(flow, id, handle);
       return e ? transfer(e.to) : act('hangup', 'NORMAL_CLEARING');
     };
+    // play_and_get_digits for a menu; failure goes to <node>_<failSuffix>.
+    const ask = (node, tries, failSuffix) => {
+      const regex = '^(' + node.digits.map(regexEscape).join('|') + ')$';
+      const invalid = node.invalidSound ? soundPath(node.invalidSound) : 'silence_stream://250';
+      const failTarget = `${extName(flow.id, node.id + '_' + failSuffix)} XML ${st.context}`;
+      return act('play_and_get_digits', ['1', '1', tries, node.timeoutMs, 'none', soundPath(node.prompt), invalid, DIGIT_VAR, regex, node.timeoutMs, failTarget].join(' '));
+    };
+    const branch = (node) => act('transfer', `${extName(flow.id, node.id)}_\${${DIGIT_VAR}} XML ${st.context}`);
+
+    // Counter-mode menu, after <node> has reset the counters:
+    //   <node>_ask   asks once; a valid key goes to its branch, anything else to _retry
+    //   <node>_retry counts the failure as a timeout (read_result=timeout) or an invalid key
+    //   <node>_check takes the Invalid/Timeout output once any limit is reached, otherwise asks again
+    function menuSubExtensions(node) {
+      const sub = (suffix) => extName(flow.id, `${node.id}_${suffix}`);
+      const dest = (suffix, children = []) => cond('destination_number', `^${regexEscape(sub(suffix))}$`, children);
+      const limits = [];
+      if (node.maxTimeouts != null) limits.push(xmlEl('regex', [['field', `\${${TO_VAR}}`], ['expression', `^x{${node.maxTimeouts}}`]]));
+      if (node.maxInvalid != null) limits.push(xmlEl('regex', [['field', `\${${BAD_VAR}}`], ['expression', `^x{${node.maxInvalid}}`]]));
+      limits.push(xmlEl('regex', [['field', `\${${TO_VAR}}\${${BAD_VAR}}`], ['expression', `^x{${node.maxTries}}`]]));
+      const exhausted = edgeFrom(flow, node.id, INVALID) ? transfer(`${node.id}_${INVALID}`) : act('hangup', 'NORMAL_CLEARING');
+      return [
+        xmlEl('extension', [['name', sub(ASK)]], [guard(), dest(ASK, [ask(node, 1, RETRY), branch(node)])]),
+        xmlEl('extension', [['name', sub(RETRY)]], [guard(), dest(RETRY),
+          xmlEl('condition', [['field', '${read_result}'], ['expression', '^timeout$'], ['break', 'never']], [
+            act('set', `${TO_VAR}=\${${TO_VAR}}x`), anti('set', `${BAD_VAR}=\${${BAD_VAR}}x`)]),
+          dest(RETRY, [transfer(`${node.id}_${CHECK}`)])]),
+        xmlEl('extension', [['name', sub(CHECK)]], [guard(), dest(CHECK),
+          xmlEl('condition', [['regex', 'any']], [...limits, exhausted, anti('transfer', `${sub(ASK)} XML ${st.context}`)])]),
+      ];
+    }
+    return { act, cond, guard, transfer, soundPath, nextOrHangup, ask, branch, menuSubExtensions };
+  }
+
+  function writeXml(flow) {
+    const st = SETTINGS;
+    const { act, cond, guard, transfer, soundPath, nextOrHangup, ask, branch, menuSubExtensions } = writerKit(flow, st);
 
     // entry
     const entryName = extName(flow.id, 'entry');
@@ -328,7 +398,7 @@ const IvrCore = (() => {
       entryChildren.push(guard());
       entryCond = cond('destination_number', `^${extName(flow.id, 'disabled')}$`);
     } else {
-      entryCond = cond('destination_number', `^${st.numberPrefix}(${flow.numbers.map(regexEscape).join('|')})$`);
+      entryCond = cond('destination_number', `^(${flow.numbers.map(regexEscape).join('|')})$`);
     }
     const startEdge = edgeFrom(flow, START_ID, NEXT);
     entryCond.children.push(
@@ -353,15 +423,10 @@ const IvrCore = (() => {
         case 'play':
           c.children.push(act('playback', soundPath(node.sound)), nextOrHangup(node.id, NEXT));
           break;
-        case 'menu': {
-          const regex = '^(' + node.digits.map(regexEscape).join('|') + ')$';
-          const invalid = node.invalidSound ? soundPath(node.invalidSound) : 'silence_stream://250';
-          const failTarget = `${extName(flow.id, node.id + '_' + INVALID)} XML ${st.context}`;
-          c.children.push(
-            act('play_and_get_digits', ['1', '1', node.maxTries, node.timeoutMs, 'none', soundPath(node.prompt), invalid, DIGIT_VAR, regex, node.timeoutMs, failTarget].join(' ')),
-            act('transfer', `${name}_\${${DIGIT_VAR}} XML ${st.context}`));
+        case 'menu':
+          if (counterMode(node)) c.children.push(act('set', `${TO_VAR}=`), act('set', `${BAD_VAR}=`), transfer(`${node.id}_${ASK}`));
+          else c.children.push(ask(node, node.maxTries, INVALID), branch(node));
           break;
-        }
         case 'hangup':
           c.children.push(act('hangup', node.cause || 'NORMAL_CLEARING'));
           break;
@@ -371,6 +436,7 @@ const IvrCore = (() => {
       }
       root.children.push(xmlEl('extension', [['name', name]], [xmlComment(` ${TITLES[node.type]} `), guard(), c]));
 
+      if (counterMode(node)) root.children.push(...menuSubExtensions(node));
       if (node.type === 'menu') {
         for (const handle of outputHandles(node)) {
           const edge = edgeFrom(flow, node.id, handle);
@@ -436,7 +502,7 @@ const IvrCore = (() => {
     } else {
       const m = /^\^(.*?)\(([^()]*)\)\$$/.exec(expr);
       if (!m) throw new ParseError(`Unrecognized number expression '${expr}'.`);
-      inferred.numberPrefix = m[1];
+      if (m[1]) inferred.numberPrefix = m[1];
       flow.numbers = m[2].split('|').map(regexUnescape);
     }
     if (entryActions.length > 0 && attr(entryActions[0], 'data') !== `${PLAN_VAR}=${id}`)
@@ -454,7 +520,7 @@ const IvrCore = (() => {
     for (const [name, ext] of nodeExts) {
       const nodeId = name.slice(prefix.length);
       if (!RX.nodeId.test(nodeId) || nodeId === START_ID) throw new ParseError(`Invalid node id '${nodeId}'.`);
-      flow.nodes.push(parseNode(flow, prefix, inferred, nodeId, ext));
+      flow.nodes.push(parseNode(flow, prefix, inferred, nodeId, ext, byName));
     }
     for (const [name, ext] of branchExts) {
       const rest = name.slice(prefix.length);
@@ -462,6 +528,10 @@ const IvrCore = (() => {
       const nodeId = rest.slice(0, sep), handle = rest.slice(sep + 1);
       const menu = nodeOf(flow, nodeId);
       if (!menu || menu.type !== 'menu') throw new ParseError(`Branch '${name}' does not belong to a menu.`);
+      if (SUB_EXTS.includes(handle)) {
+        if (!counterMode(menu)) throw new ParseError(`Extension '${name}' belongs to a menu without separate limits.`);
+        continue; // checked below, once every edge is known
+      }
       if (handle !== INVALID && !menu.digits.includes(handle)) throw new ParseError(`Branch '${name}' is for a digit the menu does not accept.`);
       const { actions } = mainCondition(ext);
       stripPathAction(actions, 0, appendPath(`${nodeId}:${handle}`), name);
@@ -469,18 +539,41 @@ const IvrCore = (() => {
       addEdgeFromAction(flow, prefix, inferred, nodeId, handle, actions[0]);
     }
     for (const e of flow.edges) if (!nodeOf(flow, e.to)) throw new ParseError(`Transfer to unknown node '${e.to}'.`);
+    for (const menu of flow.nodes.filter(counterMode)) checkMenuSubExtensions(flow, prefix, inferred, menu, byName);
 
     const nodesMeta = meta.nodes && typeof meta.nodes === 'object' ? meta.nodes : {};
     for (const node of flow.nodes) {
       const nm = Object.prototype.hasOwnProperty.call(nodesMeta, node.id) ? nodesMeta[node.id] : null;
       if (nm) { node.x = Number(nm.x) || 0; node.y = Number(nm.y) || 0; node.label = nm.label ?? null; }
     }
-    const settings = { ...DEFAULT_SETTINGS };
-    for (const k of Object.keys(inferred)) if (inferred[k] !== null) settings[k] = inferred[k];
-    return { flow, settings };
+    // Plans from older editors may use another context, sounds path or a number prefix. They still open; the next
+    // save writes the fixed settings. notes says what will change.
+    const notes = [];
+    if (inferred.context !== null && inferred.context !== SETTINGS.context) notes.push(`context '${inferred.context}' becomes '${SETTINGS.context}'`);
+    if (inferred.soundsPath !== null && inferred.soundsPath !== SETTINGS.soundsPath) notes.push(`sounds path '${inferred.soundsPath}' becomes '${SETTINGS.soundsPath}'`);
+    if (inferred.numberPrefix !== null) notes.push(`number prefix '${inferred.numberPrefix}' is dropped, so enter numbers in full`);
+    return { flow, notes };
   }
 
-  function parseNode(flow, prefix, inferred, nodeId, ext) {
+  // Reads a menu's play_and_get_digits into node; returns the 'tries' argument.
+  function parseAsk(node, data, name, inferred) {
+    // min max tries timeout terminators file invalid_file var regexp digit_timeout failure...
+    const all = data.split(' ');
+    if (all.length < 11) throw new ParseError(`Menu '${name}' has unexpected play_and_get_digits arguments.`);
+    const parts = [...all.slice(0, 10), all.slice(10).join(' ')];
+    const dm = /^\^\((.*)\)\$$/.exec(parts[8]);
+    if (!dm) throw new ParseError(`Menu '${name}' has an unrecognized digit pattern.`);
+    const digits = dm[1].split('|').map(regexUnescape);
+    if (digits.some((d) => !ALL_DIGITS.includes(d))) throw new ParseError(`Menu '${name}' accepts unsupported input.`);
+    node.type = 'menu';
+    node.timeoutMs = parseIntStrict(parts[3], name);
+    node.prompt = soundFromPath(parts[5], inferred);
+    node.invalidSound = parts[6].startsWith('silence_stream://') ? null : soundFromPath(parts[6], inferred);
+    node.digits = ALL_DIGITS.filter((d) => digits.includes(d));
+    return parseIntStrict(parts[2], name);
+  }
+
+  function parseNode(flow, prefix, inferred, nodeId, ext, byName) {
     const name = prefix + nodeId;
     const { actions } = mainCondition(ext);
     stripPathAction(actions, 0, appendPath(nodeId), name);
@@ -496,22 +589,23 @@ const IvrCore = (() => {
         node.sound = soundFromPath(data, inferred);
         addEdgeFromAction(flow, prefix, inferred, nodeId, NEXT, actions[1]);
         return node;
-      case 'play_and_get_digits': {
+      case 'play_and_get_digits':
         expectApps(actions, name, 'play_and_get_digits', 'transfer');
-        // min max tries timeout terminators file invalid_file var regexp digit_timeout failure...
-        const all = data.split(' ');
-        if (all.length < 11) throw new ParseError(`Menu '${name}' has unexpected play_and_get_digits arguments.`);
-        const parts = [...all.slice(0, 10), all.slice(10).join(' ')];
-        const dm = /^\^\((.*)\)\$$/.exec(parts[8]);
-        if (!dm) throw new ParseError(`Menu '${name}' has an unrecognized digit pattern.`);
-        const digits = dm[1].split('|').map(regexUnescape);
-        if (digits.some((d) => !ALL_DIGITS.includes(d))) throw new ParseError(`Menu '${name}' accepts unsupported input.`);
-        node.type = 'menu';
-        node.maxTries = parseIntStrict(parts[2], name);
-        node.timeoutMs = parseIntStrict(parts[3], name);
-        node.prompt = soundFromPath(parts[5], inferred);
-        node.invalidSound = parts[6].startsWith('silence_stream://') ? null : soundFromPath(parts[6], inferred);
-        node.digits = ALL_DIGITS.filter((d) => digits.includes(d));
+        node.maxTries = parseAsk(node, data, name, inferred);
+        return node;
+      case 'set': { // counter-mode menu: reset the counters, then ask in <node>_ask
+        expectApps(actions, name, 'set', 'set', 'transfer');
+        const askName = `${name}_${ASK}`;
+        const [target, x, ctx] = attr(actions[2], 'data').split(' ');
+        if (data !== `${TO_VAR}=` || attr(actions[1], 'data') !== `${BAD_VAR}=` || target !== askName || x !== 'XML' || !ctx)
+          throw new ParseError(`Extension '${name}' uses unsupported application 'set'.`);
+        if (inferred.context === null) inferred.context = ctx;
+        const askExt = byName.get(askName);
+        if (!askExt) throw new ParseError(`Menu '${name}' has no '${askName}' extension.`);
+        const { actions: askActions } = mainCondition(askExt);
+        expectApps(askActions, askName, 'play_and_get_digits', 'transfer');
+        parseAsk(node, attr(askActions[0], 'data'), askName, inferred);
+        node.maxTimeouts = node.maxInvalid = 0; // marks counter mode until the _check extension is read
         return node;
       }
       case 'hangup':
@@ -527,6 +621,41 @@ const IvrCore = (() => {
       default:
         throw new ParseError(`Extension '${name}' uses unsupported application '${app}'.`);
     }
+  }
+
+  // Reads the limits from <menu>_check, then requires all three helper extensions to be exactly what the writer
+  // would produce, so a hand edit to them makes the plan read-only instead of being silently overwritten.
+  function checkMenuSubExtensions(flow, prefix, inferred, menu, byName) {
+    const sub = (suffix) => byName.get(`${prefix}${menu.id}_${suffix}`);
+    const check = sub(CHECK);
+    const anyCond = check && kids(check).find((c) => tag(c) === 'condition' && attr(c, 'regex') === 'any');
+    if (!anyCond) throw new ParseError(`Menu '${prefix}${menu.id}' has no valid '_${CHECK}' extension.`);
+    menu.maxTimeouts = menu.maxInvalid = null;
+    for (const r of kids(anyCond).filter((c) => tag(c) === 'regex')) {
+      const m = /^\^x\{(\d+)\}$/.exec(attr(r, 'expression'));
+      if (!m) continue; // the comparison below rejects it
+      const n = parseInt(m[1], 10), field = attr(r, 'field');
+      if (field === `\${${TO_VAR}}`) menu.maxTimeouts = n;
+      else if (field === `\${${BAD_VAR}}`) menu.maxInvalid = n;
+      else if (field === `\${${TO_VAR}}\${${BAD_VAR}}`) menu.maxTries = n;
+    }
+    const st = { ...SETTINGS };
+    for (const k of ['context', 'soundsPath']) if (inferred[k] !== null) st[k] = inferred[k];
+    const expected = writerKit(flow, st).menuSubExtensions(menu);
+    for (const want of expected) {
+      const name = want.attrs[0][1];
+      if (!counterMode(menu) || !sameTree(byName.get(name), want))
+        throw new ParseError(`Extension '${name}' is not in the form this editor writes.`);
+    }
+  }
+
+  // Compares a DOM element with a writer tree, ignoring comments, whitespace and attribute order.
+  function sameTree(el, want) {
+    if (!el || tag(el) !== want.name) return false;
+    const attrs = Array.from(el.attributes);
+    if (attrs.length !== want.attrs.length || want.attrs.some(([k, v]) => el.getAttribute(k) !== String(v))) return false;
+    const children = kids(el), wantChildren = want.children.filter((c) => c.comment === undefined);
+    return children.length === wantChildren.length && children.every((c, i) => sameTree(c, wantChildren[i]));
   }
 
   function mainCondition(ext) {
@@ -596,19 +725,11 @@ const IvrCore = (() => {
 
   // ---------------- validator ----------------
 
-  function validate(flow, settings) {
+  function validate(flow) {
     const issues = [];
     const error = (message, nodeId = null) => issues.push({ severity: 'error', message, nodeId });
     const warn = (message, nodeId = null) => issues.push({ severity: 'warning', message, nodeId });
-    const st = { ...DEFAULT_SETTINGS, ...settings };
-
-    if (!RX.planId.test(flow.id)) error('Plan id must be lowercase letters, digits and dashes (max 63 characters).');
-    if (!flow.name.trim()) error('Plan name is required.');
-
-    if (!RX.context.test(st.context)) error('Settings: context may only contain letters, digits, dots, dashes and underscores.');
-    if (!st.soundsPath.trim() || /\s/.test(st.soundsPath)) error('Settings: sounds path is required and cannot contain spaces.');
-    try { new RegExp(st.numberPrefix); } catch { error('Settings: number prefix pattern is not a valid regular expression.'); }
-    if (/["<>]/.test(st.numberPrefix)) error('Settings: number prefix pattern cannot contain quotes or angle brackets.');
+    if (!RX.planId.test(flow.id)) error('File name must be lowercase letters, digits and dashes (max 63 characters), without .xml.');
 
     if (flow.numbers.length === 0) warn('No phone numbers: this plan will not receive calls.');
     for (const number of flow.numbers) if (!RX.phone.test(number)) error(`'${number}' is not a valid phone number.`);
@@ -638,12 +759,17 @@ const IvrCore = (() => {
             error('Menu digits must be unique keypad keys (0-9, *, #).', node.id);
           if (!(node.timeoutMs >= 1000 && node.timeoutMs <= 60000)) error('Menu timeout must be between 1 and 60 seconds.', node.id);
           if (!(node.maxTries >= 1 && node.maxTries <= 10)) error('Menu tries must be between 1 and 10.', node.id);
+          if (node.maxTimeouts != null && !(Number.isInteger(node.maxTimeouts) && node.maxTimeouts >= 1 && node.maxTimeouts <= 10))
+            error('Timeout limit must be blank or between 1 and 10.', node.id);
+          if (node.maxInvalid != null && !(Number.isInteger(node.maxInvalid) && node.maxInvalid >= 1 && node.maxInvalid <= 10))
+            error('Invalid-key limit must be blank or between 1 and 10.', node.id);
           break;
         case 'hangup':
           if (node.cause && !RX.cause.test(node.cause)) error('Hangup cause must be a FreeSWITCH cause name such as NORMAL_CLEARING.', node.id);
           break;
         case 'deflect':
-          if (!node.target || !node.target.trim() || !RX.sip.test(node.target)) error('Deflect target must be a SIP URI like sip:user@host.', node.id);
+          if (!node.target || !(RX.deflectName.test(node.target) || RX.sip.test(node.target) || RX.varRef.test(node.target)))
+            error('Deflect target must be a name such as Police (letters, digits, . _ - + * #), a SIP URI like sip:user@host, or a variable like ${sales_uri}.', node.id);
           break;
       }
     }
@@ -677,7 +803,7 @@ const IvrCore = (() => {
     return issues;
   }
 
-  return { START_ID, NEXT, INVALID, ALL_DIGITS, DEFAULT_SETTINGS, ParseError, outputHandles, parseNumbers, newNode, defaultFlow, nodeOf, edgeFrom, writeXml, parseXml, validate };
+  return { RX, START_ID, NEXT, INVALID, ALL_DIGITS, SETTINGS, ParseError, outputHandles, parseNumbers, newNode, defaultFlow, nodeOf, edgeFrom, counterMode, writeXml, parseXml, validate };
 })();
 </script>
 
@@ -685,19 +811,34 @@ const IvrCore = (() => {
 <script id="ui">
 'use strict';
 (() => {
-  const { START_ID, NEXT, INVALID, ALL_DIGITS, DEFAULT_SETTINGS, ParseError, outputHandles, parseNumbers, newNode, defaultFlow, nodeOf, writeXml, parseXml, validate } = IvrCore;
+  const { RX, START_ID, NEXT, INVALID, ALL_DIGITS, ParseError, outputHandles, parseNumbers, newNode, defaultFlow, nodeOf, counterMode, writeXml, parseXml, validate } = IvrCore;
   const $ = (id) => document.getElementById(id);
   const TITLES = { start: 'Incoming call', play: 'Play', menu: 'Menu', hangup: 'Hang up', deflect: 'Deflect (REFER)' };
   const HANGUP_CAUSES = ['NORMAL_CLEARING', 'USER_BUSY', 'NO_ANSWER', 'CALL_REJECTED', 'UNALLOCATED_NUMBER', 'NORMAL_TEMPORARY_FAILURE'];
 
-  const S = {
-    flow: null, settings: { ...DEFAULT_SETTINGS }, handle: null, fileName: null, dirty: false,
-    dirHandle: null,         // bundle root folder (dialplans/ + sounds/)
-    sounds: new Map(),       // sound name -> File (bytes held in memory)
+  // Several plans can be open, one per tab. Each is a "doc"; S.flow, S.sel, S.view... read and write the active
+  // doc's fields, so the editing code below works on whichever tab is showing.
+  const DOC_FIELDS = {
+    flow: null,
+    fileName: null,          // <base>/<fileName> it was opened from or last saved to; null = never saved
+    dirty: false,
     sel: null,               // {kind:'node', id} | {kind:'edge', key}
-    view: { x: 60, y: 40, k: 1 },
-    showIssues: false, issues: [], idAuto: false, tab: 'flow',
+    view: null,              // {x, y, k}
+    showIssues: false, issues: [], tab: 'flow',
+    readOnly: null,          // {text, reason} for a file the editor can't edit
+    fitted: false,           // fitted to the window once, the first time it was shown
   };
+  const S = {
+    dirHandle: null,         // base folder (plans + sounds/), shared by every tab
+    sounds: new Map(),       // sound name -> File (bytes held in memory), shared: all plans use one sounds/ folder
+    docs: [], doc: null,
+  };
+  for (const [k, dflt] of Object.entries(DOC_FIELDS))
+    Object.defineProperty(S, k, { get: () => (S.doc ? S.doc[k] : dflt), set: (v) => { if (S.doc) S.doc[k] = v; } });
+  let docSeq = 0;
+  const newDoc = (fields) => ({ ...DOC_FIELDS, issues: [], view: { x: 60, y: 40, k: 1 }, key: ++docSeq, ...fields });
+  // Tabs and messages name a plan by its file: <id>.xml, which is what Save writes.
+  const docLabel = (d) => (d.flow ? `${d.flow.id || '…'}.xml` : d.fileName) || 'untitled.xml';
 
   // ---------- helpers ----------
   function h(tag, props = {}, ...children) {
@@ -712,7 +853,6 @@ const IvrCore = (() => {
     for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
     return el;
   }
-  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 63).replace(/-+$/, '');
   const hasFsa = () => typeof window.showDirectoryPicker === 'function';
   const NEED_CHROME = 'This needs the File System Access API: use Chrome or Edge.';
 
@@ -724,17 +864,70 @@ const IvrCore = (() => {
     return c.slice(0, 100) + '.wav';
   }
 
-  // Keeps the audio in memory (a copy, so later saves never re-read a file we overwrote).
-  async function attachSound(file) {
+  // Brings a .wav chosen from anywhere into the base folder's sounds/ right away, so every sound a plan uses
+  // lives there. The audio is also kept in memory (a copy, so later saves never re-read a file we overwrote).
+  // Without a base folder yet, it is held in memory and written to sounds/ on the first Save.
+  // Returns the sound name, or null if it was refused or cancelled.
+  async function importSound(file) {
     if (!/\.wav$/i.test(file.name)) { setStatus('error', `'${file.name}' is not a .wav file.`); return null; }
     const name = sanitizeSoundName(file.name);
-    S.sounds.set(name, new File([await file.arrayBuffer()], name, { type: 'audio/wav' }));
-    return name;
+    const bytes = await file.arrayBuffer();
+    const copy = new File([bytes], name, { type: 'audio/wav' });
+    if (!S.dirHandle) {
+      S.sounds.set(name, copy);
+      setStatus('ok', `${name} will be copied into sounds/ when the plan is saved.`);
+      return name;
+    }
+    try {
+      const sd = await S.dirHandle.getDirectoryHandle('sounds', { create: true });
+      let existing = null;
+      try { existing = await (await sd.getFileHandle(name)).getFile(); } catch (ex) { if (ex.name !== 'NotFoundError') throw ex; }
+      if (existing && !(await sameBytes(existing, bytes)) &&
+          !confirm(`sounds/${name} already exists in ${S.dirHandle.name} with different audio. Replace it? Every plan that uses ${name} will play the new file.`)) return null;
+      if (!existing || !(await sameBytes(existing, bytes))) await writeFile(S.dirHandle, ['sounds', name], copy);
+      S.sounds.set(name, copy);
+      folderSounds.add(name);
+      refreshSoundNames();
+      setStatus('ok', existing ? `Using sounds/${name}${name !== file.name ? ` (from ${file.name})` : ''}.` : `Copied ${file.name} into sounds/${name !== file.name ? ` as ${name}` : ''}.`);
+      return name;
+    } catch (ex) {
+      setStatus('error', `Could not copy ${file.name} into sounds/: ${ex.message}`);
+      return null;
+    }
+  }
+  async function sameBytes(file, bytes) {
+    if (file.size !== bytes.byteLength) return false;
+    const a = new Uint8Array(await file.arrayBuffer()), b = new Uint8Array(bytes);
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
   }
 
-  function referencedSounds() {
+  // Browse: opens in sounds/ where the browser allows it. A file already in sounds/ is just used; one from
+  // anywhere else is copied in (importSound).
+  async function browseSound() {
+    if (typeof window.showOpenFilePicker !== 'function' || !S.dirHandle) return null; // caller falls back to <input type=file>
+    let sd = null;
+    try { sd = await S.dirHandle.getDirectoryHandle('sounds', { create: true }); } catch { /* start elsewhere */ }
+    let fh;
+    try {
+      [fh] = await window.showOpenFilePicker({ id: 'ivr-sounds', startIn: sd || S.dirHandle, types: [{ description: 'WAV audio', accept: { 'audio/wav': ['.wav'] } }] });
+    } catch (ex) {
+      if (ex.name !== 'AbortError') setStatus('error', `Could not open the file: ${ex.message}`);
+      return undefined; // cancelled
+    }
+    const inSounds = sd && (await sd.resolve(fh));
+    if (inSounds && inSounds.length === 1 && RX.sound.test(fh.name)) {
+      if (!S.sounds.has(fh.name)) await loadSounds([fh.name]);
+      folderSounds.add(fh.name);
+      refreshSoundNames();
+      return fh.name;
+    }
+    return (await importSound(await fh.getFile())) ?? undefined; // undefined: refused, don't fall back
+  }
+
+  function referencedSounds(flow = S.flow) {
     const names = new Set();
-    if (S.flow) for (const n of S.flow.nodes) for (const s of [n.sound, n.prompt, n.invalidSound]) if (s) names.add(s);
+    if (flow) for (const n of flow.nodes) for (const s of [n.sound, n.prompt, n.invalidSound]) if (s) names.add(s);
     return [...names].sort();
   }
 
@@ -748,82 +941,207 @@ const IvrCore = (() => {
   }
 
   function setStatus(kind, text) {
-    const s = $('status');
-    s.replaceChildren();
-    if (text) s.append(h('div', { className: `alert ${kind} small` }, text));
-    if (!S.flow) { const w = $('welcomeStatus'); w.replaceChildren(); if (text) w.append(h('div', { className: `alert ${kind}` }, text)); }
+    for (const s of [$('status'), $('welcomeStatus')]) {
+      s.replaceChildren();
+      if (text) s.append(h('div', { className: `alert ${kind}${s.id === 'status' ? ' small' : ''}` }, text));
+    }
   }
 
   function updateChrome() {
-    const name = S.fileName || (S.flow ? 'unsaved new plan' : '');
-    $('fileinfo').textContent = S.flow ? `${name}${S.dirty ? ' •' : ''}` : '';
-    $('btnSave').disabled = $('btnSaveAs').disabled = !S.flow;
-    $('btnSave').textContent = S.dirty ? 'Save *' : 'Save';
-    $('fFile').textContent = S.flow ? `${S.flow.id}.xml` : '';
-    document.title = `${S.flow ? (S.dirty ? '* ' : '') + (S.fileName || S.flow.name || 'New plan') + ' – ' : ''}IVR Dialplan Editor`;
+    $('btnFolder').textContent = S.dirHandle ? `Folder: ${S.dirHandle.name}` : 'Base folder…';
+    $('btnSave').disabled = !S.flow;
+    $('btnSaveAs').disabled = !S.flow;
+    $('btnSave').textContent = S.flow && S.dirty ? 'Save *' : 'Save';
+    $('btnSaveAll').disabled = !S.docs.some((d) => d.flow && d.dirty);
+    $('fFile').textContent = S.flow ? `ivrb_${S.flow.id}_…` : '';
+    document.title = `${S.doc ? (S.dirty ? '* ' : '') + docLabel(S.doc) + ' – ' : ''}IVR Dialplan Editor`;
+    renderDocTabs();
   }
 
-  const confirmDiscard = () => !S.dirty || confirm('You have unsaved changes. Discard them?');
+  function renderDocTabs() {
+    const bar = $('doctabs');
+    bar.hidden = S.docs.length === 0;
+    bar.replaceChildren(...S.docs.map((d) => {
+      const tab = h('div', {
+        className: `doctab${d === S.doc ? ' on' : ''}${d.readOnly ? ' ro' : ''}`,
+        title: [d.flow && d.flow.name, d.fileName ? (d.flow && d.fileName !== `${d.flow.id}.xml` ? `opened from ${d.fileName}` : '') : 'not saved yet', d.readOnly && 'read-only'].filter(Boolean).join(' · ') || null,
+        onclick: () => activate(d),
+        onauxclick: (e) => { if (e.button === 1) closeDoc(d); },
+      },
+        h('span', { className: 'name' }, docLabel(d) + (d.dirty ? ' •' : '')),
+        h('button', { type: 'button', className: 'x', title: 'Close', onclick: (e) => { e.stopPropagation(); closeDoc(d); } }, '×'));
+      return tab;
+    }));
+  }
 
-  window.addEventListener('beforeunload', (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', (e) => { if (S.docs.some((d) => d.dirty)) { e.preventDefault(); e.returnValue = ''; } });
 
-  // ---------- screens ----------
+  // ---------- screens and tabs ----------
   function show(which) {
     $('welcome').hidden = which !== 'welcome';
     $('readonly').hidden = which !== 'readonly';
     $('editor').hidden = which !== 'editor';
   }
 
-  function loadFlow(flow, settings, { handle = null, fileName = null, idAuto = false, dirHandle = null } = {}) {
-    S.flow = flow; S.settings = settings; S.handle = handle; S.fileName = fileName; S.dirty = false;
-    S.dirHandle = dirHandle; S.sounds = new Map();
-    S.idAuto = idAuto; S.sel = null; S.showIssues = false; S.issues = []; S.tab = 'flow';
-    $('fName').value = flow.name; $('fId').value = flow.id; $('fNumbers').value = flow.numbers.join('\n');
-    $('sContext').value = settings.context; $('sSounds').value = settings.soundsPath; $('sPrefix').value = settings.numberPrefix;
+  function activate(doc) {
+    S.doc = doc;
     setStatus('', '');
+    if (!doc) { show('welcome'); renderWelcome(); updateChrome(); return; }
+    if (doc.readOnly) {
+      $('roTitle').textContent = doc.fileName || 'File';
+      $('roReason').textContent = `This file can't be edited visually: ${doc.readOnly.reason}`;
+      $('roXml').textContent = doc.readOnly.text;
+      show('readonly');
+      updateChrome();
+      return;
+    }
+    const { flow } = doc;
+    $('fName').value = flow.name; $('fId').value = flow.id; $('fNumbers').value = flow.numbers.join('\n');
     show('editor');
-    setTab('flow');
-    renderAll();
+    applyView();
+    renderNodes();
+    setTab(doc.tab);
     renderInspector();
     revalidate();
-    fitView();
+    if (!doc.fitted) { doc.fitted = true; fitView(); }
+    if (doc.notes) { setStatus('warn', `Saved by an older editor; saving will update it: ${doc.notes.join('; ')}.`); doc.notes = null; }
     updateChrome();
   }
 
-  function showReadOnly(text, reason, fileName) {
-    S.flow = null; S.handle = null; S.fileName = fileName; S.dirty = false;
-    S.dirHandle = null; S.sounds = new Map();
-    $('roTitle').textContent = fileName || 'File';
-    $('roReason').textContent = `This file can't be edited visually: ${reason}`;
-    $('roXml').textContent = text;
-    show('readonly');
-    updateChrome();
+  function addDoc(doc) { S.docs.push(doc); activate(doc); }
+
+  function closeDoc(doc) {
+    if (doc.dirty && !confirm(`'${docLabel(doc)}' has unsaved changes. Close it anyway?`)) return;
+    const i = S.docs.indexOf(doc);
+    S.docs.splice(i, 1);
+    if (S.doc === doc) activate(S.docs[Math.min(i, S.docs.length - 1)] || null);
+    else updateChrome();
   }
 
-  function newPlan() {
-    if (!confirmDiscard()) return;
-    const f = defaultFlow('new-plan', 'New plan');
-    loadFlow(f, { ...DEFAULT_SETTINGS }, { idAuto: true });
-    S.dirty = true;
-    updateChrome();
-  }
-
-  function loadText(text, handle, fileName, extra = {}) {
+  function docFromText(text, fileName) {
     try {
-      const { flow, settings } = parseXml(text);
-      loadFlow(flow, settings, { handle, fileName, ...extra });
+      const { flow, notes } = parseXml(text);
+      // older settings are converted on the next save, so the tab starts out changed
+      return newDoc({ flow, fileName, notes: notes.length ? notes : null, dirty: notes.length > 0 });
     } catch (ex) {
-      showReadOnly(text, ex instanceof ParseError ? ex.message : `Unexpected error: ${ex.message}`, fileName);
+      return newDoc({ fileName, readOnly: { text, reason: ex instanceof ParseError ? ex.message : `Unexpected error: ${ex.message}` } });
     }
   }
 
-  // ---------- file I/O ----------
-  function choosePlan(handles) {
+  function newPlan() {
+    const used = new Set(S.docs.filter((d) => d.flow).map((d) => d.flow.id));
+    let id = 'new-plan', i = 1;
+    while (used.has(id)) id = `new-plan-${++i}`;
+    const doc = newDoc({ flow: defaultFlow(id, ''), dirty: true });
+    addDoc(doc);
+  }
+
+  // Start page: what's in the base folder, or a prompt to choose one.
+  let welcomeSeq = 0;
+  async function renderWelcome() {
+    const body = $('welcomeBody'), seq = ++welcomeSeq;
+    const newBtn = h('button', { type: 'button', onclick: newPlan }, 'New plan');
+    if (!S.dirHandle) {
+      body.replaceChildren(
+        h('p', { className: 'muted' }, 'Choose the base folder that holds the plans (', h('span', { className: 'mono' }, '<id>.xml'), ') and their ', h('span', { className: 'mono' }, 'sounds/'), ' folder. New, Open and Save then work inside it. Nothing leaves your computer.'),
+        h('div', { className: 'buttons' }, h('button', { type: 'button', className: 'primary', onclick: chooseFolder }, 'Choose base folder…'), newBtn));
+      return;
+    }
+    let plans = [];
+    try { plans = await listPlans(); } catch (ex) { setStatus('error', `Could not read the folder: ${ex.message}`); }
+    if (seq !== welcomeSeq) return; // a newer render started meanwhile
+    body.replaceChildren(
+      h('p', { className: 'muted' }, 'Base folder ', h('span', { className: 'mono' }, S.dirHandle.name), plans.length ? ': open a plan or start a new one.' : ' has no plans yet.'),
+      plans.length > 0 && h('div', { className: 'planlist' }, plans.map((fh) => h('button', { type: 'button', className: 'mono', onclick: () => openPlans([fh]) }, fh.name))),
+      h('div', { className: 'buttons' },
+        plans.length > 1 && h('button', { type: 'button', className: 'primary', onclick: () => openPlans(plans) }, `Open all ${plans.length}`),
+        newBtn,
+        h('button', { type: 'button', onclick: chooseFolder }, 'Change folder…')));
+  }
+
+  // ---------- base folder ----------
+  // The last folder chosen is kept in IndexedDB (folder handles can be stored there), so the picker
+  // starts inside it, even after a reload: usually just press "Select folder".
+  const LAST_DIR_KEY = 'lastBundleDir';
+  function idb(mode, fn) {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('ivr-dialplan-editor', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('kv');
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        let tx, r;
+        try { tx = req.result.transaction('kv', mode); r = fn(tx.objectStore('kv')); } catch (ex) { req.result.close(); reject(ex); return; }
+        tx.oncomplete = () => { req.result.close(); resolve(r && r.result); };
+        tx.onerror = () => { req.result.close(); reject(tx.error); };
+      };
+    });
+  }
+  // Loaded up front: awaiting IndexedDB inside the click handler could cost the user activation the picker needs.
+  let lastDir = null;
+  if (hasFsa() && window.indexedDB) idb('readonly', (s) => s.get(LAST_DIR_KEY)).then((d) => { lastDir = d || null; }, () => {});
+  const rememberDir = (dir) => { lastDir = dir; idb('readwrite', (s) => s.put(dir, LAST_DIR_KEY)).catch(() => {}); };
+
+  async function pickFolder() {
+    const startIn = S.dirHandle || lastDir;
+    let dir;
+    try {
+      dir = await window.showDirectoryPicker({ id: 'ivr-bundle', mode: 'readwrite', ...(startIn ? { startIn } : {}) });
+    } catch (ex) {
+      if (ex.name === 'AbortError' || !startIn) throw ex;
+      // the remembered folder was moved or deleted: fall back to the browser's own memory for this picker
+      dir = await window.showDirectoryPicker({ id: 'ivr-bundle', mode: 'readwrite' });
+    }
+    rememberDir(dir);
+    return dir;
+  }
+
+  // Sets the base folder. Plans opened from a different folder are closed; new, never-saved plans stay open
+  // and will be saved into the new folder. Returns false if cancelled.
+  async function chooseFolder() {
+    if (!hasFsa()) { setStatus('error', NEED_CHROME); return false; }
+    let dir;
+    try { dir = await pickFolder(); } catch (ex) {
+      if (ex.name !== 'AbortError') setStatus('error', `Could not open the folder: ${ex.message}`);
+      return false;
+    }
+    if (S.dirHandle && await S.dirHandle.isSameEntry(dir)) { if (!S.doc) renderWelcome(); return true; }
+    const leaving = S.docs.filter((d) => d.fileName);
+    if (leaving.some((d) => d.dirty) && !confirm('Plans from the current folder have unsaved changes and will be closed. Discard those changes?')) return false;
+    S.docs = S.docs.filter((d) => !d.fileName);
+    S.dirHandle = dir;
+    folderSounds = new Set();
+    scanSounds();
+    S.sounds = new Map(S.docs.flatMap((d) => referencedSounds(d.flow).filter((n) => S.sounds.has(n)).map((n) => [n, S.sounds.get(n)])));
+    if (!S.docs.includes(S.doc)) activate(S.docs[0] || null); else { renderWelcome(); updateChrome(); }
+    // Earlier versions kept plans in <base>/dialplans/: point that out rather than showing an empty folder.
+    let hint = '';
+    try {
+      if (!(await listPlans()).length) {
+        const kids = new Set();
+        for await (const [name, entry] of dir.entries()) if (entry.kind === 'directory') kids.add(name);
+        if (kids.has('dialplans')) hint = ' Its plans are in a dialplans/ subfolder: plans now live directly in the base folder (with sounds/ beside them), so move the .xml files up a level.';
+        else if (dir.name === 'sounds') hint = ' This looks like a sounds folder: did you mean its parent folder?';
+      }
+    } catch { /* hint only */ }
+    setStatus(hint ? 'warn' : 'ok', `Base folder: ${dir.name}.${hint}`);
+    return true;
+  }
+
+  async function listPlans() {
+    const plans = [];
+    for await (const [name, entry] of S.dirHandle.entries()) if (entry.kind === 'file' && /\.xml$/i.test(name)) plans.push(entry);
+    return plans.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  function choosePlans(handles) {
     return new Promise((resolve) => {
       const dlg = h('dialog');
       const done = (v) => { dlg.close(); dlg.remove(); resolve(v); };
-      dlg.append(h('h3', {}, 'This folder has several plans. Open which?'),
-        ...handles.map((hd) => h('button', { type: 'button', onclick: () => done(hd) }, hd.name)),
+      const isOpen = (fh) => S.docs.some((d) => d.fileName === fh.name);
+      dlg.append(h('h3', {}, `Open a plan from ${S.dirHandle.name}`),
+        h('div', { className: 'planlist' }, handles.map((fh) => h('button', { type: 'button', className: 'mono', onclick: () => done([fh]) },
+          fh.name, isOpen(fh) && h('span', { className: 'open-mark' }, 'open')))),
+        handles.length > 1 && h('button', { type: 'button', className: 'primary', onclick: () => done(handles) }, `Open all ${handles.length}`),
         h('button', { type: 'button', onclick: () => done(null) }, 'Cancel'));
       dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
       document.body.append(dlg);
@@ -831,78 +1149,188 @@ const IvrCore = (() => {
     });
   }
 
-  async function openFolder() {
+  async function openDialog() {
     if (!hasFsa()) { setStatus('error', NEED_CHROME); return; }
-    if (!confirmDiscard()) return;
+    if (!S.dirHandle && !(await chooseFolder())) return;
     try {
-      const root = await window.showDirectoryPicker({ mode: 'readwrite' });
-      let planDir = root;
-      try { planDir = await root.getDirectoryHandle('dialplans'); } catch (ex) { if (ex.name !== 'NotFoundError') throw ex; }
-      const plans = [];
-      for await (const [name, entry] of planDir.entries()) if (entry.kind === 'file' && /\.xml$/i.test(name)) plans.push(entry);
-      plans.sort((a, b) => a.name.localeCompare(b.name));
-      if (!plans.length) { setStatus('error', 'No .xml dialplan found in that folder (looked in dialplans/ and the folder itself).'); return; }
-      const pick = plans.length === 1 ? plans[0] : await choosePlan(plans);
-      if (!pick) return;
-      const file = await pick.getFile();
-      loadText(await file.text(), null, file.name, { dirHandle: root });
-      if (!S.flow) return;
-      let soundDir = null;
-      try { soundDir = await root.getDirectoryHandle('sounds'); } catch (ex) { if (ex.name !== 'NotFoundError') throw ex; }
-      const missing = [];
-      for (const name of referencedSounds()) {
-        try {
-          if (!soundDir) throw Object.assign(new Error(), { name: 'NotFoundError' });
-          const f = await (await soundDir.getFileHandle(name)).getFile();
-          S.sounds.set(name, new File([await f.arrayBuffer()], name, { type: 'audio/wav' }));
-        } catch (ex) {
-          if (ex.name !== 'NotFoundError') throw ex;
-          missing.push(name);
-        }
-      }
-      renderInspector();
-      setStatus(missing.length ? 'warn' : 'ok',
-        `Opened ${file.name}${missing.length ? `; ${missing.length} sound(s) not found in sounds/: ${missing.join(', ')}` : ` with ${S.sounds.size} sound(s)`}.`);
+      const plans = await listPlans();
+      if (!plans.length) { setStatus('error', `No plans (.xml files) in ${S.dirHandle.name}. Use New to start one, or choose another base folder.`); return; }
+      const picks = await choosePlans(plans);
+      if (picks) await openPlans(picks);
     } catch (ex) {
-      if (ex.name !== 'AbortError') setStatus('error', `Could not open the folder: ${ex.message}`);
+      setStatus('error', `Could not open: ${ex.message}`);
     }
   }
 
-  async function save(forceAs) {
-    if (!S.flow) return;
+  // Opens plan files (switching to the tab of any already open) and loads the sounds they use.
+  async function openPlans(handles) {
+    let last = null;
+    const missing = new Set(), opened = [];
+    try {
+      for (const fh of handles) {
+        let doc = S.docs.find((d) => d.fileName === fh.name);
+        if (!doc) {
+          doc = docFromText(await (await fh.getFile()).text(), fh.name);
+          S.docs.push(doc);
+          opened.push(fh.name);
+          for (const m of await loadSounds(referencedSounds(doc.flow))) missing.add(m);
+        }
+        last = doc;
+      }
+    } catch (ex) {
+      setStatus('error', `Could not open: ${ex.message}`);
+    }
+    if (!last) return;
+    const older = S.docs.filter((d) => opened.includes(d.fileName) && d.notes);
+    const lastNotes = last.notes;
+    activate(last);
+    if (opened.length) {
+      const what = opened.length === 1 ? opened[0] : `${opened.length} plans`;
+      const extra = [];
+      if (missing.size) extra.push(`${missing.size} sound(s) not found in sounds/: ${[...missing].join(', ')}`);
+      if (older.length === 1 && lastNotes) extra.push(`saved by an older editor, saving will update it: ${lastNotes.join('; ')}`);
+      else if (older.length) extra.push(`${older.length} were saved by an older editor and will be updated when saved (marked •)`);
+      setStatus(extra.length ? 'warn' : 'ok', `Opened ${what}${extra.length ? `; ${extra.join('; ')}` : ''}.`);
+    }
+  }
+
+  // Reads sounds from <base>/sounds into memory (once each); returns the names that aren't there.
+  async function loadSounds(names) {
+    let soundDir = null;
+    try { soundDir = await S.dirHandle.getDirectoryHandle('sounds'); } catch (ex) { if (ex.name !== 'NotFoundError') throw ex; }
+    const missing = [];
+    for (const name of names) {
+      if (S.sounds.has(name)) continue;
+      try {
+        if (!soundDir) throw Object.assign(new Error(), { name: 'NotFoundError' });
+        const f = await (await soundDir.getFileHandle(name)).getFile();
+        S.sounds.set(name, new File([await f.arrayBuffer()], name, { type: 'audio/wav' }));
+      } catch (ex) {
+        if (ex.name !== 'NotFoundError') throw ex;
+        missing.push(name);
+      }
+    }
+    return missing;
+  }
+
+  async function fileExists(dir, name) {
+    try { await dir.getFileHandle(name); return true; } catch (ex) { if (ex.name === 'NotFoundError') return false; throw ex; }
+  }
+
+  // Saves the active tab into <base>/<id>.xml plus its sounds into <base>/sounds/. Returns true when saved.
+  async function save() {
+    const doc = S.doc;
+    if (!doc || !doc.flow) return false;
     S.showIssues = true;
     revalidate();
     renderInspector();
     const errors = S.issues.filter((i) => i.severity === 'error');
-    if (errors.length) { setStatus('error', `Not saved: ${errors.length} problem(s) to fix (marked in red).`); return; }
-    if (!hasFsa()) { setStatus('error', NEED_CHROME); return; }
-    const xml = writeXml(S.flow, S.settings);
+    if (errors.length) { setStatus('error', `Not saved: ${errors.length} problem(s) to fix (marked in red).`); return false; }
+    if (!hasFsa()) { setStatus('error', NEED_CHROME); return false; }
+    const name = `${doc.flow.id}.xml`;
+    const twin = S.docs.find((d) => d !== doc && (d.fileName === name || (d.flow && d.flow.id === doc.flow.id)));
+    if (twin) { setStatus('error', `Not saved: ${doc.flow.id}.xml is already open in another tab. Change the file name.`); return false; }
     try {
-      let dir = S.dirHandle;
-      if (!dir || forceAs) dir = await window.showDirectoryPicker({ mode: 'readwrite' });
-      S.fileName = `${S.flow.id}.xml`;
-      await writeFile(dir, ['dialplans', S.fileName], xml);
+      if (!S.dirHandle && !(await chooseFolder())) return false;
+      const dir = S.dirHandle;
+      if (name !== doc.fileName && await fileExists(dir, name) && !confirm(`${name} already exists in ${dir.name}. Replace it?`)) return false;
+      await writeFile(dir, [name], writeXml(doc.flow));
+      const notes = [];
+      if (doc.fileName && doc.fileName !== name) {
+        if (confirm(`The file name changed, so it was saved as ${name}. Delete the old file ${doc.fileName}?`)) await dir.removeEntry(doc.fileName);
+        else notes.push(`${doc.fileName} was kept`);
+      }
+      doc.fileName = name;
       const missing = [];
       let written = 0;
-      for (const name of referencedSounds()) {
-        const f = S.sounds.get(name);
-        if (!f) { missing.push(name); continue; }
-        await writeFile(dir, ['sounds', name], f);
+      for (const s of referencedSounds(doc.flow)) {
+        const f = S.sounds.get(s);
+        if (!f) { missing.push(s); continue; }
+        await writeFile(dir, ['sounds', s], f);
         written++;
       }
-      S.dirHandle = dir;
-      S.dirty = false;
-      const warns = S.issues.filter((i) => i.severity === 'warning').length;
-      const notes = [];
+      doc.dirty = false;
+      const warns = doc.issues.filter((i) => i.severity === 'warning').length;
       if (warns) notes.push(`${warns} warning(s)`);
       if (missing.length) notes.push(`${missing.length} sound(s) not bundled, no file attached: ${missing.join(', ')}`);
-      setStatus(notes.length ? 'warn' : 'ok', `Saved dialplans/${S.fileName} and ${written} sound(s) to ${dir.name}/${notes.length ? `; ${notes.join('; ')}` : ''}.`);
+      setStatus(notes.length ? 'warn' : 'ok', `Saved ${name} and ${written} sound(s) to ${dir.name}/${notes.length ? `; ${notes.join('; ')}` : ''}.`);
       renderInspector();
+      return true;
     } catch (ex) {
-      if (ex.name === 'AbortError') return;
-      setStatus('error', `Could not save: ${ex.message}`);
+      if (ex.name !== 'AbortError') setStatus('error', `Could not save: ${ex.message}`);
+      return false;
+    } finally {
+      updateChrome();
     }
+  }
+
+  // Asks for the new file name (= plan id) and description. The file name must differ from every other open plan's.
+  function askSaveAs(doc) {
+    return new Promise((resolve) => {
+      const dlg = h('dialog');
+      const done = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+      const same = doc.flow.id;
+      const name = h('input', { value: doc.flow.name, placeholder: 'Optional' });
+      const id = h('input', { className: 'mono', value: same, spellcheck: 'false' });
+      const where = h('p', { className: 'muted small' }), err = h('div', { className: 'err' });
+      const check = () => {
+        const v = id.value.trim().replace(/\.xml$/i, '');
+        where.textContent = `Saves to ${S.dirHandle ? S.dirHandle.name + '/' : ''}${v || '…'}.xml` +
+          (!doc.fileName ? '.' : doc.fileName !== `${v}.xml` ? `; ${doc.fileName} stays as it is.` : ': the same file, so this replaces it (like Save). Change the file name to make a copy.');
+        const twin = S.docs.find((d) => d !== doc && d.flow && (d.flow.id === v || d.fileName === `${v}.xml`));
+        err.textContent = !RX.planId.test(v) ? 'File name: lowercase letters, digits and dashes (max 63 characters).'
+          : twin ? `${v}.xml is already open in another tab.` : '';
+        return !err.textContent;
+      };
+      id.addEventListener('input', check);
+      const ok = () => { if (check()) done({ name: name.value, id: id.value.trim().replace(/\.xml$/i, '') }); };
+      for (const i of [name, id]) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+      dlg.append(h('h3', {}, `Save '${docLabel(doc)}' as`),
+        h('label', {}, 'File name', h('span', { className: 'filename' }, id, h('span', { className: 'mono muted' }, '.xml'))), h('label', {}, 'Description', name), where, err,
+        h('button', { type: 'button', className: 'primary', onclick: ok }, 'Save'),
+        h('button', { type: 'button', onclick: () => done(null) }, 'Cancel'));
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
+      document.body.append(dlg);
+      dlg.showModal();
+      check();
+      id.select();
+    });
+  }
+
+  // Save as: the tab carries on as the new plan; the file it came from is left untouched.
+  async function saveAs() {
+    const doc = S.doc;
+    if (!doc || !doc.flow) return false;
+    if (!hasFsa()) { setStatus('error', NEED_CHROME); return false; }
+    const r = await askSaveAs(doc);
+    if (!r || S.doc !== doc) return false;
+    const before = { id: doc.flow.id, name: doc.flow.name, fileName: doc.fileName };
+    doc.flow.id = r.id;
+    doc.flow.name = r.name;
+    if (doc.fileName !== `${r.id}.xml`) doc.fileName = null; // a new file: don't offer to delete the original
+    $('fName').value = r.name; $('fId').value = r.id;
+    if (await save()) return true;
+    // not saved (problems, cancelled): put the plan back as it was
+    if (S.doc === doc && $('fId').value === r.id) { $('fName').value = before.name; $('fId').value = before.id; }
+    doc.fileName = before.fileName;
+    doc.flow.id = before.id;
+    doc.flow.name = before.name;
+    if (S.doc === doc) revalidate();
     updateChrome();
+    return false;
+  }
+
+  // Saves every changed tab, showing each in turn; stops at the first that can't be saved.
+  async function saveAll() {
+    const start = S.doc;
+    let n = 0;
+    for (const d of S.docs.filter((x) => x.flow && x.dirty)) {
+      if (S.doc !== d) activate(d);
+      if (!(await save())) return;
+      n++;
+    }
+    if (start && S.doc !== start && S.docs.includes(start)) activate(start);
+    setStatus('ok', n ? `Saved ${n} plan(s).` : 'Nothing to save.');
   }
 
   let dragDepth = 0;
@@ -911,7 +1339,7 @@ const IvrCore = (() => {
   // ---------- validation ----------
   function revalidate() {
     if (!S.flow) return;
-    S.issues = validate(S.flow, S.settings);
+    S.issues = validate(S.flow);
     const box = $('planIssues');
     box.replaceChildren();
     if (S.showIssues)
@@ -928,24 +1356,17 @@ const IvrCore = (() => {
   }
 
   // ---------- sidebar bindings ----------
-  $('fName').addEventListener('input', (e) => {
-    S.flow.name = e.target.value;
-    if (S.idAuto) { S.flow.id = slug(e.target.value) || 'plan'; $('fId').value = S.flow.id; }
-    touch();
-  });
-  $('fId').addEventListener('input', (e) => { S.flow.id = e.target.value.trim(); S.idAuto = false; touch(); });
+  $('fName').addEventListener('input', (e) => { S.flow.name = e.target.value; touch(); });
+  // typing "name.xml" is fine: the .xml is shown after the field
+  $('fId').addEventListener('input', (e) => { S.flow.id = e.target.value.trim().replace(/\.xml$/i, ''); touch(); });
   $('fNumbers').addEventListener('input', (e) => { S.flow.numbers = parseNumbers(e.target.value); touch(); });
-  for (const [id, key] of [['sContext', 'context'], ['sSounds', 'soundsPath'], ['sPrefix', 'numberPrefix']])
-    $(id).addEventListener('input', (e) => { S.settings[key] = e.target.value.trim(); touch(); });
 
   $('btnNew').addEventListener('click', newPlan);
-  $('btnOpenFolder').addEventListener('click', openFolder);
-  $('btnSave').addEventListener('click', () => save(false));
-  $('btnSaveAs').addEventListener('click', () => save(true));
-  $('welcome').addEventListener('click', (e) => {
-    const act = e.target.dataset && e.target.dataset.act;
-    if (act === 'folder') openFolder(); else if (act === 'new') newPlan();
-  });
+  $('btnFolder').addEventListener('click', chooseFolder);
+  $('btnOpen').addEventListener('click', openDialog);
+  $('btnSave').addEventListener('click', save);
+  $('btnSaveAll').addEventListener('click', saveAll);
+  $('btnSaveAs').addEventListener('click', saveAs);
   document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => addNode(b.dataset.add)));
 
   function setTab(tab) {
@@ -958,9 +1379,9 @@ const IvrCore = (() => {
   }
   $('tabFlow').addEventListener('click', () => setTab('flow'));
   $('tabXml').addEventListener('click', () => setTab('xml'));
-  function renderXml() { $('xmlpre').textContent = writeXml(S.flow, S.settings); }
+  function renderXml() { $('xmlpre').textContent = writeXml(S.flow); }
   $('btnCopy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(writeXml(S.flow, S.settings)); setStatus('ok', 'XML copied to the clipboard.'); }
+    try { await navigator.clipboard.writeText(writeXml(S.flow)); setStatus('ok', 'XML copied to the clipboard.'); }
     catch { setStatus('error', 'Could not copy; select the text and copy it manually.'); }
   });
 
@@ -985,7 +1406,8 @@ const IvrCore = (() => {
       case 'menu': return [
         h('span', { className: 'port in', 'data-port': 'in' }),
         h('div', { className: 'mono' }, n.prompt || missing('prompt')),
-        h('div', { className: 'muted small' }, `${n.timeoutMs / 1000}s timeout · ${n.maxTries} ${n.maxTries === 1 ? 'try' : 'tries'}`),
+        h('div', { className: 'muted small' }, `${n.timeoutMs / 1000}s timeout · ${n.maxTries} ${n.maxTries === 1 ? 'try' : 'tries'}` +
+          (counterMode(n) ? ` (max ${[n.maxTimeouts != null && `${n.maxTimeouts} timeouts`, n.maxInvalid != null && `${n.maxInvalid} invalid`].filter(Boolean).join(', ')})` : '')),
         h('div', { className: 'menu-handles' }, [...n.digits, INVALID].map((d) =>
           h('div', { className: `menu-handle ${d === INVALID ? 'invalid' : ''}` }, d === INVALID ? 'invalid' : d, h('span', { className: 'port out', 'data-handle': d })))),
       ];
@@ -998,7 +1420,7 @@ const IvrCore = (() => {
     const issues = issuesFor(n.id);
     const errors = issues.filter((i) => i.severity === 'error'), warns = issues.filter((i) => i.severity === 'warning');
     const el = h('div', {
-      className: ['ivr-node', `t-${n.type}`, S.sel && S.sel.kind === 'node' && S.sel.id === n.id && 'selected', errors.length ? 'has-error' : warns.length ? 'has-warning' : ''].filter(Boolean).join(' '),
+      className: ['ivr-node', `t-${n.type}`, selIds().includes(n.id) && 'selected', errors.length ? 'has-error' : warns.length ? 'has-warning' : ''].filter(Boolean).join(' '),
       'data-id': n.id,
       title: issues.map((i) => i.message).join('\n') || null,
     },
@@ -1058,9 +1480,17 @@ const IvrCore = (() => {
   }
 
   // ---------- canvas: interaction ----------
+  // Selection: {kind:'node', id} for one step, {kind:'node', id, ids:[...]} for several (id = the last one picked),
+  // or {kind:'edge', key}.
+  function selIds() { return S.sel && S.sel.kind === 'node' ? S.sel.ids || [S.sel.id] : []; }
+  function selectNodes(ids) {
+    ids = [...new Set(ids)];
+    select(!ids.length ? null : ids.length === 1 ? { kind: 'node', id: ids[0] } : { kind: 'node', id: ids[ids.length - 1], ids });
+  }
   function select(sel) {
     S.sel = sel;
-    world.querySelectorAll('.ivr-node').forEach((el) => el.classList.toggle('selected', !!sel && sel.kind === 'node' && sel.id === el.dataset.id));
+    const ids = new Set(selIds());
+    world.querySelectorAll('.ivr-node').forEach((el) => el.classList.toggle('selected', ids.has(el.dataset.id)));
     drawEdges();
     renderInspector();
   }
@@ -1079,11 +1509,14 @@ const IvrCore = (() => {
 
   canvas.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !S.flow) return;
+    // mousedown below is preventDefault'ed, which would leave a sidebar input focused and steal Ctrl+C/V/A
+    if (editingText(document.activeElement)) document.activeElement.blur();
     const port = e.target.closest('.port.out');
     if (port) { startConnect(e, port); return; }
     const nodeElem = e.target.closest('.ivr-node');
     if (nodeElem) { startDrag(e, nodeElem); return; }
     if (e.target.closest('.zoom')) return;
+    if (e.shiftKey || e.ctrlKey || e.metaKey) { startMarquee(e); return; }
     // background: pan
     if (S.sel) select(null);
     const start = { x: e.clientX, y: e.clientY, vx: S.view.x, vy: S.view.y };
@@ -1092,21 +1525,54 @@ const IvrCore = (() => {
       () => canvas.classList.remove('panning'));
   });
 
+  // Drags the step, or every selected step when it is one of them. Ctrl/Shift+click adds or removes a step.
   function startDrag(e, el) {
     e.preventDefault();
-    const n = nodeOf(S.flow, el.dataset.id);
-    if (!S.sel || S.sel.kind !== 'node' || S.sel.id !== n.id) select({ kind: 'node', id: n.id });
-    const start = { x: e.clientX, y: e.clientY, nx: n.x, ny: n.y };
+    const id = el.dataset.id, ids = selIds();
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      if (ids.includes(id)) { selectNodes(ids.filter((x) => x !== id)); return; }
+      selectNodes([...ids, id]);
+    } else if (!ids.includes(id)) selectNodes([id]);
+    const moving = selIds().map((x) => {
+      const n = nodeOf(S.flow, x);
+      return n && { n, el: world.querySelector(`.ivr-node[data-id="${CSS.escape(x)}"]`), nx: n.x, ny: n.y };
+    }).filter(Boolean);
+    const start = { x: e.clientX, y: e.clientY };
     let moved = false;
     track((ev) => {
       const dx = (ev.clientX - start.x) / S.view.k, dy = (ev.clientY - start.y) / S.view.k;
       if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;
       moved = true;
-      n.x = Math.round((start.nx + dx) / 10) * 10;
-      n.y = Math.round((start.ny + dy) / 10) * 10;
-      el.style.left = `${n.x}px`; el.style.top = `${n.y}px`;
+      for (const m of moving) {
+        m.n.x = Math.round((m.nx + dx) / 10) * 10;
+        m.n.y = Math.round((m.ny + dy) / 10) * 10;
+        if (m.el) { m.el.style.left = `${m.n.x}px`; m.el.style.top = `${m.n.y}px`; }
+      }
       drawEdges();
     }, () => { if (moved) touch(); });
+  }
+
+  // Shift/Ctrl+drag on the background: select the steps inside the box (added to the selection).
+  function startMarquee(e) {
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect(), keep = selIds();
+    const box = h('div', { className: 'marquee' });
+    canvas.append(box);
+    const x0 = e.clientX - r.left, y0 = e.clientY - r.top;
+    let rect = null;
+    track((ev) => {
+      const x1 = ev.clientX - r.left, y1 = ev.clientY - r.top;
+      rect = { l: Math.min(x0, x1), t: Math.min(y0, y1), r: Math.max(x0, x1), b: Math.max(y0, y1) };
+      Object.assign(box.style, { left: `${rect.l}px`, top: `${rect.t}px`, width: `${rect.r - rect.l}px`, height: `${rect.b - rect.t}px` });
+    }, () => {
+      box.remove();
+      if (!rect) return;
+      const hits = [...world.querySelectorAll('.ivr-node')].filter((el) => {
+        const b = el.getBoundingClientRect();
+        return b.left - r.left < rect.r && b.right - r.left > rect.l && b.top - r.top < rect.b && b.bottom - r.top > rect.t;
+      }).map((el) => el.dataset.id);
+      selectNodes([...keep, ...hits]);
+    });
   }
 
   function startConnect(e, port) {
@@ -1165,15 +1631,123 @@ const IvrCore = (() => {
   window.addEventListener('resize', () => drawEdges());
 
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(false); return; }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); openFolder(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (e.shiftKey) saveAll(); else save(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); openDialog(); return; }
     const t = e.target;
     if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
-    if ((e.key === 'Delete' || e.key === 'Backspace') && S.flow && S.sel && S.tab === 'flow') {
+    if (!canvasActive()) return;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel) {
       e.preventDefault();
-      if (S.sel.kind === 'node') deleteNode(S.sel.id); else deleteEdge(S.sel.key);
-    }
+      if (S.sel.kind === 'node') deleteNodes(selIds()); else deleteEdge(S.sel.key);
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      selectNodes(S.flow.nodes.map((n) => n.id));
+    } else if (e.key === 'Escape' && S.sel) select(null);
   });
+
+  // ---------- copy / paste steps ----------
+  // Copied steps go to the system clipboard as JSON (so they paste into another tab or window) and are kept
+  // here too, for the Paste steps button. Only the connections between copied steps come along.
+  let clip = null;
+  const canvasActive = () => !!S.flow && S.tab === 'flow' && !$('editor').hidden && !document.querySelector('dialog[open]');
+  const editingText = (t) => t && t.nodeType === 1 && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+
+  function clipOfSelection() {
+    const ids = new Set(selIds().filter((id) => id !== START_ID));
+    if (!ids.size) return null;
+    return JSON.parse(JSON.stringify({
+      ivrSteps: 1, from: S.doc.key,
+      nodes: S.flow.nodes.filter((n) => ids.has(n.id)),
+      edges: S.flow.edges.filter((e) => ids.has(e.from) && ids.has(e.to)),
+    }));
+  }
+  function parseClip(text) {
+    try {
+      const c = JSON.parse(text);
+      return c && c.ivrSteps === 1 && Array.isArray(c.nodes) && Array.isArray(c.edges) ? c : null;
+    } catch { return null; }
+  }
+  function setClip(c) { clip = c; $('btnPaste').disabled = false; }
+  const stepsText = (n) => `${n} step${n === 1 ? '' : 's'}`;
+
+  // Copies the selected steps; returns how many (0 = nothing to copy). Used by the buttons; Ctrl+C goes via the copy event.
+  async function copySelection() {
+    const c = clipOfSelection();
+    if (!c) { setStatus('warn', 'Select one or more steps to copy (the Incoming call step cannot be copied).'); return 0; }
+    setClip(c);
+    try { await navigator.clipboard.writeText(JSON.stringify(c)); } catch { /* still pasteable in this window */ }
+    setStatus('ok', `Copied ${stepsText(c.nodes.length)}. Paste into any plan with Ctrl+V or Paste steps.`);
+    return c.nodes.length;
+  }
+
+  document.addEventListener('copy', (e) => onCopy(e, false));
+  document.addEventListener('cut', (e) => onCopy(e, true));
+  function onCopy(e, cut) {
+    if (editingText(e.target) || !canvasActive() || String(window.getSelection())) return;
+    const c = clipOfSelection();
+    if (!c) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', JSON.stringify(c));
+    setClip(c);
+    if (cut) { deleteNodes(c.nodes.map((n) => n.id)); setStatus('ok', `Cut ${stepsText(c.nodes.length)}. Paste with Ctrl+V.`); }
+    else setStatus('ok', `Copied ${stepsText(c.nodes.length)}. Paste into any plan with Ctrl+V.`);
+  }
+  document.addEventListener('paste', (e) => {
+    if (editingText(e.target) || !canvasActive()) return;
+    const c = parseClip(e.clipboardData.getData('text/plain'));
+    if (!c) return;
+    e.preventDefault();
+    pasteSteps(c);
+  });
+  $('btnPaste').addEventListener('click', () => { if (clip && S.flow) { setTab('flow'); pasteSteps(clip); } });
+
+  // Adds copied steps to the active plan. Ids that are taken get new ones; connections follow the renames.
+  // Pasted into the plan they came from, they land just below-right of the originals; elsewhere, mid-view.
+  function pasteSteps(c) {
+    const template = newNode('x', 'play', 0, 0);
+    const src = c.nodes.filter((n) => n && typeof n === 'object' && n.type !== 'start' && TITLES[n.type]);
+    if (!src.length) return [];
+    const used = new Set(S.flow.nodes.map((n) => n.id)), map = new Map();
+    for (const n of src) {
+      let id = typeof n.id === 'string' && RX.nodeId.test(n.id) && n.id !== START_ID && !used.has(n.id) ? n.id : null;
+      for (let i = 1; !id; i++) if (!used.has(`n${i}`)) id = `n${i}`;
+      used.add(id);
+      map.set(n.id, id);
+    }
+    const num = (v) => (Number.isFinite(v) ? v : 0);
+    const x1 = Math.min(...src.map((n) => num(n.x))), y1 = Math.min(...src.map((n) => num(n.y)));
+    const x2 = Math.max(...src.map((n) => num(n.x))) + 200;
+    let dx, dy;
+    if (c.from === S.doc.key && src.every((n) => S.flow.nodes.some((m) => m.x === n.x && m.y === n.y))) { dx = 40; dy = 40; }
+    else {
+      const k = S.view.k;
+      dx = Math.round(((canvas.clientWidth / 2 - S.view.x) / k - (x2 - x1) / 2 - x1) / 10) * 10;
+      dy = Math.round(((canvas.clientHeight / 4 - S.view.y) / k - y1) / 10) * 10;
+    }
+    while (src.some((n) => S.flow.nodes.some((m) => m.x === num(n.x) + dx && m.y === num(n.y) + dy))) { dx += 30; dy += 30; }
+    const added = src.map((n) => {
+      const node = newNode(map.get(n.id), n.type, num(n.x) + dx, num(n.y) + dy);
+      for (const k of Object.keys(template)) if (!['id', 'type', 'x', 'y'].includes(k) && k in n) node[k] = n[k];
+      return node;
+    });
+    S.flow.nodes.push(...added);
+    for (const e of c.edges) {
+      const from = map.get(e.from), to = map.get(e.to);
+      const node = from && added.find((n) => n.id === from);
+      if (!node || !to || !outputHandles(node).includes(e.fromHandle)) continue;
+      S.flow.edges = S.flow.edges.filter((x) => !(x.from === from && x.fromHandle === e.fromHandle));
+      S.flow.edges.push({ from, fromHandle: e.fromHandle, to });
+    }
+    touch();
+    renderAll();
+    selectNodes(added.map((n) => n.id));
+    const renamed = src.filter((n) => map.get(n.id) !== n.id).length;
+    setStatus('ok', `Pasted ${stepsText(added.length)}${renamed ? `; ${renamed} renamed because the id was already used` : ''}.`);
+    // pasted from another window: bring in any sounds this folder has that aren't loaded yet
+    const need = referencedSounds({ nodes: added }).filter((s) => !S.sounds.has(s));
+    if (need.length && S.dirHandle) loadSounds(need).then(() => renderInspector(), () => {});
+    return added.map((n) => n.id);
+  }
 
   // ---------- editing ----------
   function nextNodeId() {
@@ -1194,10 +1768,11 @@ const IvrCore = (() => {
     select({ kind: 'node', id: n.id });
   }
 
-  function deleteNode(id) {
-    if (id === START_ID) return;
-    S.flow.nodes = S.flow.nodes.filter((n) => n.id !== id);
-    S.flow.edges = S.flow.edges.filter((e) => e.from !== id && e.to !== id);
+  function deleteNodes(ids) {
+    const gone = new Set(ids.filter((id) => id !== START_ID));
+    if (!gone.size) return;
+    S.flow.nodes = S.flow.nodes.filter((n) => !gone.has(n.id));
+    S.flow.edges = S.flow.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
     S.sel = null;
     touch();
     renderAll();
@@ -1224,15 +1799,85 @@ const IvrCore = (() => {
   }
 
   // ---------- inspector ----------
+  // The sound pickers offer every .wav in <base>/sounds/, plus sounds attached or used in this plan.
+  let folderSounds = new Set(), soundScan = null;
+  function scanSounds() {
+    const dir = S.dirHandle;
+    if (!dir) { folderSounds = new Set(); return Promise.resolve(); }
+    if (soundScan) return soundScan;
+    soundScan = (async () => {
+      const found = new Set();
+      try {
+        const sd = await dir.getDirectoryHandle('sounds');
+        for await (const [name, entry] of sd.entries()) if (entry.kind === 'file' && /\.wav$/i.test(name)) found.add(name);
+      } catch (ex) { if (ex.name !== 'NotFoundError') return; }
+      if (S.dirHandle === dir) folderSounds = found;
+    })().finally(() => { soundScan = null; refreshSoundNames(); });
+    return soundScan;
+  }
+
+  function soundNameList() {
+    const names = new Set([...folderSounds, ...S.sounds.keys()]);
+    if (S.flow) for (const n of S.flow.nodes) for (const s of [n.sound, n.prompt, n.invalidSound]) if (s) names.add(s);
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }
   function refreshSoundNames() {
     if (!S.flow) return;
-    const names = new Set();
-    for (const n of S.flow.nodes) for (const s of [n.sound, n.prompt, n.invalidSound]) if (s) names.add(s);
-    $('soundNames').replaceChildren(...[...names].sort().map((s) => h('option', { value: s })));
+    $('soundNames').replaceChildren(...soundNameList().map((s) => h('option', { value: s })));
+  }
+
+  // The ▾ list: every sound, whatever is typed in the field (the browser's own suggestions only show matches).
+  let openSoundMenu = null;
+  function closeSoundMenu() { if (openSoundMenu) { openSoundMenu.remove(); openSoundMenu = null; } }
+  document.addEventListener('mousedown', (e) => { if (openSoundMenu && !e.target.closest('.combo')) closeSoundMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSoundMenu) { e.stopPropagation(); closeSoundMenu(); } }, true);
+  async function toggleSoundMenu(combo, input, optional) {
+    if (openSoundMenu && openSoundMenu.parentNode === combo) { closeSoundMenu(); return; }
+    closeSoundMenu();
+    const menu = h('div', { className: 'soundmenu', role: 'listbox' });
+    openSoundMenu = menu;
+    combo.append(menu);
+    const fill = () => {
+      const cur = input.value.trim();
+      const choose = (v) => { input.value = v; input.dispatchEvent(new Event('input')); closeSoundMenu(); input.focus(); };
+      const names = soundNameList();
+      menu.replaceChildren(...[
+        optional && h('div', { className: !cur ? 'cur' : '', onmousedown: (e) => { e.preventDefault(); choose(''); } }, '(none)'),
+        ...names.map((n) => h('div', { className: `mono${n === cur ? ' cur' : ''}`, title: n, onmousedown: (e) => { e.preventDefault(); choose(n); } }, n)),
+        !names.length && h('div', { className: 'empty' }, S.dirHandle ? `No .wav files in ${S.dirHandle.name}/sounds/ yet: use Browse…` : 'Choose a base folder to list its sounds/, or use Browse…')].filter(Boolean));
+      const c = menu.querySelector('.cur');
+      if (c) c.scrollIntoView({ block: 'nearest' });
+    };
+    fill();
+    await scanSounds(); // re-read sounds/ in case files were added
+    if (openSoundMenu === menu) fill();
+  }
+
+  // ---------- preview playback ----------
+  // One player for the whole page: pressing ▶ on another field stops the current sound.
+  const player = { audio: null, url: null, btn: null };
+  function stopSound() {
+    if (player.audio) { player.audio.pause(); player.audio = null; }
+    if (player.url) { URL.revokeObjectURL(player.url); player.url = null; }
+    if (player.btn) { player.btn.textContent = '▶'; player.btn.classList.remove('on'); player.btn.title = 'Play'; player.btn = null; }
+  }
+  async function playSound(name, btn) {
+    const again = player.btn === btn;
+    stopSound();
+    if (again || !name) return; // second press stops
+    if (!S.sounds.has(name) && S.dirHandle) { try { await loadSounds([name]); } catch { /* reported below */ } }
+    const file = S.sounds.get(name);
+    if (!file) { setStatus('warn', `No audio for ${name}: it isn't in ${S.dirHandle ? `${S.dirHandle.name}/sounds/` : 'sounds/ (choose a base folder)'}.`); return; }
+    const url = URL.createObjectURL(file), audio = new Audio(url);
+    Object.assign(player, { audio, url, btn });
+    btn.textContent = '■'; btn.classList.add('on'); btn.title = 'Stop';
+    audio.addEventListener('ended', () => { if (player.audio === audio) stopSound(); });
+    audio.addEventListener('error', () => { if (player.audio === audio) { stopSound(); setStatus('error', `${name} could not be played: the browser can't decode it.`); } });
+    audio.play().catch((ex) => { if (player.audio === audio && ex.name !== 'AbortError') { stopSound(); setStatus('error', `${name} could not be played: ${ex.message}`); } });
   }
 
   function soundField(label, value, optional, onChange) {
-    const input = h('input', { className: 'mono', value: value || '', placeholder: optional ? '(none) e.g. invalid.wav' : 'e.g. greeting.wav', list: 'soundNames', autocomplete: 'off' });
+    const input = h('input', { className: 'mono', value: value || '', placeholder: optional ? '(none) e.g. invalid.wav' : 'e.g. greeting.wav', autocomplete: 'off' });
     input.addEventListener('input', () => onChange(input.value.trim() || null));
     const pick = h('input', { type: 'file', accept: '.wav,audio/wav,audio/*', hidden: true });
     const state = h('span', { className: 'soundstate' });
@@ -1241,14 +1886,31 @@ const IvrCore = (() => {
       state.className = `soundstate ${v ? (S.sounds.has(v) ? 'ok' : 'no') : ''}`;
       state.textContent = v ? (S.sounds.has(v) ? '✓ audio attached' : 'name only: no audio attached') : '';
     };
-    const attach = async (f) => { const n = await attachSound(f); if (n) { input.value = n; onChange(n); } refreshState(); };
+    const use = (n) => { if (n) { input.value = n; onChange(n); } refreshState(); };
+    const attach = async (f) => use(await importSound(f));
+    const browse = async () => {
+      const n = await browseSound();
+      if (n === null) pick.click(); // no folder picker support or no base folder yet: plain file chooser
+      else if (n !== undefined) use(n);
+    };
+    // a name picked from the sounds/ folder: load its audio so it plays back and shows as attached
+    input.addEventListener('input', () => {
+      const v = input.value.trim();
+      if (v && folderSounds.has(v) && !S.sounds.has(v) && S.dirHandle) loadSounds([v]).then(refreshState, () => {});
+    });
+    input.addEventListener('focus', () => { scanSounds(); }); // pick up files added to sounds/ since
     input.addEventListener('input', refreshState);
     refreshState();
     pick.addEventListener('change', () => { const f = pick.files[0]; pick.value = ''; if (f) attach(f); });
+    const playBtn = h('button', { type: 'button', className: 'play', title: 'Play', 'aria-label': 'Play sound', onclick: (e) => { e.preventDefault(); playSound(input.value.trim(), playBtn); } }, '▶');
+    input.addEventListener('input', () => { if (player.btn === playBtn) stopSound(); });
+    const combo = h('div', { className: 'combo' }, input,
+      h('button', { type: 'button', className: 'drop-btn', title: 'Choose from the sounds/ folder', 'aria-label': 'Show sounds', onclick: (e) => { e.preventDefault(); toggleSoundMenu(combo, input, optional); } }, '▾'));
+    input.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); toggleSoundMenu(combo, input, optional); } });
     const wrap = h('div', { className: 'field soundfield' },
       h('label', {}, label,
-        h('div', { className: 'row' }, input,
-          h('button', { type: 'button', className: 'icon', title: 'Choose a .wav: it is bundled into sounds/ on Save (nothing is uploaded)', onclick: () => pick.click() }, 'Browse…')),
+        h('div', { className: 'row' }, combo, playBtn,
+          h('button', { type: 'button', className: 'icon', title: "Choose a .wav from sounds/. A file from anywhere else is copied into sounds/ (nothing is uploaded).", onclick: browse }, 'Browse…')),
         state),
       pick);
     wrap.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); wrap.classList.add('over'); } });
@@ -1265,6 +1927,8 @@ const IvrCore = (() => {
   }
 
   function renderInspector() {
+    closeSoundMenu();
+    stopSound(); // its button is about to be replaced
     const box = $('right');
     box.replaceChildren();
     const sel = S.sel;
@@ -1277,6 +1941,16 @@ const IvrCore = (() => {
         h('p', { className: 'muted' }, `${e.from} (${e.fromHandle}) → ${e.to}`),
         h('p', { className: 'muted small' }, 'Drag from the same output to another step to reroute it.'),
         h('button', { type: 'button', className: 'danger', onclick: () => deleteEdge(sel.key) }, 'Delete connection')));
+      return;
+    }
+    const ids = selIds();
+    if (ids.length > 1) {
+      const copyable = ids.filter((id) => id !== START_ID).length;
+      box.append(h('div', { className: 'inspector' }, h('h3', {}, `${stepsText(ids.length)} selected`),
+        h('p', { className: 'muted small' }, 'Drag any of them to move them together. Ctrl+click a step to add or remove it.'),
+        h('p', { className: 'muted small' }, 'Copy (Ctrl+C) takes them, with the connections between them, to paste into this or another plan (Ctrl+V).'),
+        h('button', { type: 'button', disabled: !copyable, onclick: copySelection }, 'Copy'),
+        h('button', { type: 'button', className: 'danger', disabled: !copyable, onclick: () => deleteNodes(ids) }, 'Delete steps')));
       return;
     }
     const n = nodeOf(S.flow, sel.id);
@@ -1305,25 +1979,38 @@ const IvrCore = (() => {
       parts.push(h('div', { className: 'row' },
         h('label', {}, 'Timeout (s)', h('input', { type: 'number', min: 1, max: 60, value: n.timeoutMs / 1000, oninput: (e) => patchNode(n, { timeoutMs: Math.round(Number(e.target.value) * 1000) }) })),
         h('label', {}, 'Tries', h('input', { type: 'number', min: 1, max: 10, value: n.maxTries, oninput: (e) => patchNode(n, { maxTries: Math.round(Number(e.target.value)) }) }))));
+      const optInt = (v) => (v.trim() === '' ? null : Math.round(Number(v)));
+      const hint = h('p', { className: 'muted small' });
+      const setHint = () => {
+        hint.textContent = counterMode(n)
+          ? 'Timeouts and invalid keys are counted separately. The call follows the invalid output as soon as either limit is reached, or after Tries failures in total. Until then the prompt is replayed.'
+          : 'The prompt is replayed until the caller presses a valid key or runs out of tries. After the last try, the call follows the invalid output. Connect it back to this menu, to a hangup, or anywhere else. Set Max timeouts or Max invalid keys to count those separately.';
+      };
+      setHint();
+      parts.push(h('div', { className: 'row' },
+        h('label', {}, 'Max timeouts', h('input', { type: 'number', min: 1, max: 10, placeholder: 'no limit', value: n.maxTimeouts ?? '', oninput: (e) => { patchNode(n, { maxTimeouts: optInt(e.target.value) }); setHint(); } })),
+        h('label', {}, 'Max invalid keys', h('input', { type: 'number', min: 1, max: 10, placeholder: 'no limit', value: n.maxInvalid ?? '', oninput: (e) => { patchNode(n, { maxInvalid: optInt(e.target.value) }); setHint(); } }))));
       parts.push(soundField('Invalid-input sound', n.invalidSound, true, (v) => patchNode(n, { invalidSound: v })));
-      parts.push(h('p', { className: 'muted small' }, 'The prompt is replayed until the caller presses a valid key or runs out of tries. After the last try, the call follows the invalid output. Connect it back to this menu, to a hangup, or anywhere else.'));
+      parts.push(hint);
     }
     if (n.type === 'hangup') {
       const causes = HANGUP_CAUSES.includes(n.cause || 'NORMAL_CLEARING') ? HANGUP_CAUSES : [n.cause, ...HANGUP_CAUSES];
       parts.push(h('label', {}, 'Hangup cause', h('select', { onchange: (e) => patchNode(n, { cause: e.target.value }) },
         causes.map((c) => h('option', { value: c, selected: c === (n.cause || 'NORMAL_CLEARING') }, c)))));
     }
-    if (n.type === 'deflect')
-      parts.push(h('label', {}, 'SIP target', h('input', { className: 'mono', value: n.target || '', placeholder: 'sip:sales@pbx.example.com', oninput: (e) => patchNode(n, { target: e.target.value.trim() }) }),
-        h('span', { className: 'muted small' }, "Sends a SIP REFER so the caller's leg is transferred to this URI.")));
-    if (n.type !== 'start') parts.push(h('button', { type: 'button', className: 'danger', onclick: () => deleteNode(n.id) }, 'Delete node'));
+    if (n.type === 'deflect') {
+      const used = [...new Set(S.flow.nodes.filter((x) => x.type === 'deflect' && x.target).map((x) => x.target))].sort();
+      parts.push(h('label', {}, 'Target', h('input', { className: 'mono', value: n.target || '', placeholder: 'e.g. Police', list: 'deflectTargets', autocomplete: 'off', oninput: (e) => patchNode(n, { target: e.target.value.trim() }) }),
+        h('datalist', { id: 'deflectTargets' }, used.map((t) => h('option', { value: t }))),
+        h('span', { className: 'muted small' }, "Sends a SIP REFER so the carrier transfers the caller. A plain name such as Police is sent as sip:Police@<this server's SIP address>; a full sip: URI is sent as is. A ${variable} is also accepted.")));
+    }
+    if (n.type !== 'start') parts.push(h('button', { type: 'button', onclick: copySelection }, 'Copy step'), h('button', { type: 'button', className: 'danger', onclick: () => deleteNodes([n.id]) }, 'Delete node'));
     box.append(h('div', { className: 'inspector' }, parts));
   }
 
   // expose for self-tests
-  window.__ivr = { S, renderAll, loadText, writeXml: () => writeXml(S.flow, S.settings) };
-  show('welcome');
-  updateChrome();
+  window.__ivr = { S, scanSounds, folderSounds: () => folderSounds, renderAll, activate, closeDoc, newPlan, selectNodes, pasteSteps, clipOfSelection, saveAs, openText: (text, fileName) => addDoc(docFromText(text, fileName)), writeXml: () => writeXml(S.flow) };
+  activate(null);
 })();
 </script>
 </body>
